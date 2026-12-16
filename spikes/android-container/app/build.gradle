@@ -1,0 +1,18 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "org.souspli.spike"
+    compileSdk = 37
+    defaultConfig {
+        applicationId "org.souspli.spike"
+        minSdkVersion 33
+        targetSdkVersion 37
+        versionCode 1
+        versionName "spike"
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.17.1"
+    implementation "androidx.activity:activity:1.13.0"
+}

@@ -1,0 +1,11 @@
+# Supply-chain policy, the same as the desktop app's: never resolve a version
+# published less than 7 days ago (10080 minutes).
+minimumReleaseAge: 10080
+
+# vendor/souspli is a git submodule imported as SOURCE. It is not a workspace
+# package: its own dependencies (Electron, better-sqlite3) are never installed.
+packages:
+  - '.'
+
+allowBuilds:
+  esbuild: true

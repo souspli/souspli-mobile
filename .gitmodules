@@ -1,0 +1,3 @@
+[submodule "vendor/souspli"]
+	path = vendor/souspli
+	url = https://github.com/souspli/souspli

@@ -1,0 +1,37 @@
+{
+  "name": "souspli-mobile",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Souspli for Android and iOS: signed letters, and the forum.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": "github:souspli/souspli-mobile",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check:deps": "node scripts/check-shared-deps.mjs",
+    "sync": "pnpm build && cap sync",
+    "battery": "node scripts/battery.mjs"
+  },
+  "dependencies": {
+    "@capacitor/core": "9.1.1",
+    "@noble/ciphers": "2.2.0",
+    "@noble/curves": "2.2.0",
+    "@noble/hashes": "2.2.0",
+    "@scure/bip32": "2.2.0",
+    "@scure/bip39": "2.2.0",
+    "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/android": "9.1.1",
+    "@capacitor/cli": "9.1.1",
+    "@capacitor/ios": "9.1.1",
+    "@types/node": "22.20.1",
+    "typescript": "5.9.3",
+    "vite": "8.3.4",
+    "vitest": "4.1.12"
+  }
+}

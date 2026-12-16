@@ -1,0 +1,30 @@
+node_modules/
+dist/
+*.log
+*.tsbuildinfo
+.DS_Store
+.claude/settings.local.json
+
+# Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.iml
+.idea/
+
+# iOS
+xcuserdata/
+DerivedData/
+Pods/
+App.app/
+
+# Signing material never belongs in the repository.
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+google-services.json
+test-results/
