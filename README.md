@@ -24,7 +24,7 @@ Minimum versions: iOS 26; Android 13, with WebView 160 to open letters.
 
 ## Build
 
-Needs Node 22 and pnpm; JDK 21 and the Android SDK for Android; a Mac with Xcode
+Needs Node 24 and pnpm; JDK 21 and the Android SDK for Android; a Mac with Xcode
 for iOS.
 
 ```bash
