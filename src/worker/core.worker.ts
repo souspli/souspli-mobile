@@ -121,6 +121,11 @@ const api: CoreApi = {
   forumLink: async (h) => open().forumLink(h),
   setForumName: (name) => open().setForumName(name),
   vote: (h, dir) => open().castVote(h, dir),
+  blockAuthor: async (h, name) => open().blockAuthor(h, name),
+  unblockAuthor: async (scheme, key) => open().unblockAuthor(scheme, key),
+  hideLetter: async (h) => open().hideLetter(h),
+  showHiddenLetters: async () => open().showHiddenLetters(),
+  blockList: async () => open().blockList() as Awaited<ReturnType<CoreApi['blockList']>>,
   relays: async (): Promise<RelayStatus[]> => nostr.status(),
   async reconnect() {
     // A socket that slept can look open and be dead. Ask again from the cursor.
