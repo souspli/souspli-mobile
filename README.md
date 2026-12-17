@@ -1,21 +1,24 @@
 # Souspli for Android and iOS
 
 The phone apps for [Souspli](https://github.com/souspli/souspli): signed letters,
-and the forum. **Early development; there is no usable app here yet.**
+and the forum. **Early development.** The forum works on Android; nothing is
+published yet, and iOS has no key storage, so the app stops there.
 
 The first version will let you join the forum, post, comment and vote, and open
 and verify letters. It contains no torrent client.
 
 ## How it fits together
 
-The letter format, signing and the built-in types are **not copied here**. They
+The letter format, signing, the library, the forum's rules and its page are **not
+copied here**. They
 come from the desktop repository, a git submodule at `vendor/souspli`, imported
 as source. Change them there, then move the submodule.
 
 | Path | |
 |---|---|
 | `src/ui/` | The trusted interface |
-| `src/worker/` | The core: the shared code, and SQLite, off the main thread |
+| `src/worker/` | The core, off the main thread: the shared code, SQLite under it, and a throwaway worker that decodes each arriving letter |
+| `src/platform/` | What each phone does its own way. The private key is encrypted by the phone's key store (`IdentityStorePlugin`) |
 | `android/`, `ios/` | The [Capacitor](https://capacitorjs.com) projects |
 | `spikes/` | Throwaway experiments. Nothing in the app depends on them |
 | `test/battery/`, `test/things/` | The escape battery for a phone's webview |
@@ -39,6 +42,19 @@ pnpm sync && open ios/App/App.xcodeproj         # on a Mac
 
 `check:deps` refuses to pass if this app's cryptography packages differ from the
 versions the desktop app is tested with.
+
+## Trying it without posting to the real forum
+
+Nothing posted to the forum can be taken back, so use a relay on your computer:
+
+```bash
+pnpm test-relay                                  # prints ws://127.0.0.1:<port>
+VITE_TEST_RELAY=ws://127.0.0.1:<port> pnpm sync
+(cd android && ./gradlew installDebug)
+adb reverse tcp:<port> tcp:<port>                # lets the phone reach it
+```
+
+Only debug builds may use such an address.
 
 ## The container spike
 

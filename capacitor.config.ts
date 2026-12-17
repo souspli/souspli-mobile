@@ -5,7 +5,9 @@ import type { CapacitorConfig } from '@capacitor/cli'
 const config: CapacitorConfig = {
   appId: 'org.souspli.app',
   appName: 'Souspli',
-  webDir: 'dist'
+  webDir: 'dist',
+  // The first that can name iOS 26, our minimum.
+  experimental: { ios: { spm: { swiftToolsVersion: '6.2' } } }
 }
 
 export default config
