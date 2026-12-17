@@ -1,12 +1,22 @@
 import '@souspli/shell/chrome/evm-ui.css'
 import './app.css'
-import { createForumPage, type ForumRoute } from '@souspli/shell/chrome/forum.js'
+import { createForumPage } from '@souspli/shell/chrome/forum.js'
 import { shortAddress, toChecksumAddress } from '@souspli/shell/address.js'
 import type { RelayStatus } from '@souspli/shell/nostr/index.js'
 import { identityStore } from '../platform/identity.js'
 import { startCore } from './core.js'
 import { button, el, notify } from './dom.js'
+import { showMore } from './more.js'
+import { closeSheet } from './sheet.js'
+import { HOME, Trail, type Place } from './trail.js'
 import { createYouPage } from './you.js'
+
+declare global {
+  interface Window {
+    /** Asked by MainActivity when Back is pressed. False: nowhere to go. */
+    souspliBack?: () => boolean
+  }
+}
 
 const app = document.getElementById('app')!
 
@@ -16,8 +26,6 @@ function stopped(title: string, why: string): void {
   page.append(el('h1', '', title), el('p', '', why), button('Try again', () => location.reload()))
   app.replaceChildren(page)
 }
-
-type Place = { tab: 'you' } | { tab: 'forum'; route: ForumRoute }
 
 async function main(): Promise<void> {
   let onChanged = (): void => undefined
@@ -45,15 +53,7 @@ async function main(): Promise<void> {
   // A library is not a cache. The answer may be no, and it still works then.
   void navigator.storage.persist?.()
 
-  // ── Places, and the Back button ────────────────────────────────────────────
-  let place: Place = { tab: 'forum', route: { page: 'top' } }
-  const went = (next: Place): void => {
-    const same = JSON.stringify(next) === JSON.stringify(place)
-    place = next
-    if (!same) history.pushState(next, '')
-  }
-  history.replaceState(place, '')
-
+  const trail = new Trail()
   const forum = createForumPage({
     shell: {
       forumState: () => core.forumState(),
@@ -71,7 +71,15 @@ async function main(): Promise<void> {
       overlay: () => undefined
     },
     setVisible: () => undefined,
-    onRoute: (route) => went({ tab: 'forum', route }),
+    onRoute: (route) => trail.go({ tab: 'forum', route }),
+    more: (row) =>
+      showMore(core, row, shortAddress, () => {
+        // Not on a page whose post has just gone.
+        const { here } = trail
+        const onIt = here.tab === 'forum' && here.route.page === 'item'
+        if (onIt) void core.forumItem(here.route.page === 'item' ? here.route.hash : '').then((r) => (r.error ? back() : void show(here)))
+        else void show(here)
+      }),
     onJoinSettled(joined) {
       if (!joined) notify('Nothing was sent. You can join whenever you like.')
     },
@@ -93,26 +101,30 @@ async function main(): Promise<void> {
     return b
   }
   const buttons = {
-    forum: tab('Forum', 'forum', () => go({ tab: 'forum', route: { page: 'top' } })),
+    forum: tab('Forum', 'forum', () => go(HOME)),
     you: tab('You', 'you', () => go({ tab: 'you' }))
   }
 
   async function show(p: Place): Promise<void> {
     for (const [name, b] of Object.entries(buttons)) b.setAttribute('aria-current', String(name === p.tab))
     you.root.hidden = p.tab !== 'you'
+    you.conceal()
     if (p.tab === 'you') {
       forum.close()
       await you.show()
     } else await forum.open(p.route)
   }
   const go = (p: Place): void => {
-    went(p)
+    trail.go(p)
     void show(p)
   }
-  addEventListener('popstate', (e) => {
-    place = (e.state as Place | null) ?? { tab: 'forum', route: { page: 'top' } }
-    void show(place)
-  })
+  const back = (): boolean => {
+    if (closeSheet()) return true
+    const p = trail.back()
+    if (p) void show(p)
+    return p !== null
+  }
+  window.souspliBack = back
 
   app.replaceChildren(offline, forum.root, you.root, tabs)
   onChanged = () => forum.refresh()
@@ -124,10 +136,12 @@ async function main(): Promise<void> {
   // Android stops a hidden app's sockets without telling them.
   let hiddenAt = 0
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) hiddenAt = Date.now()
-    else if (Date.now() - hiddenAt > 20_000) void core.reconnect()
+    if (document.hidden) {
+      hiddenAt = Date.now()
+      you.conceal()
+    } else if (Date.now() - hiddenAt > 20_000) void core.reconnect()
   })
-  await show(place)
+  await show(trail.here)
 }
 
 main().catch((e) => stopped('Souspli could not start', String((e as Error)?.message ?? e)))

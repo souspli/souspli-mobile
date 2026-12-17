@@ -1,15 +1,24 @@
 import type { RelayStatus } from '@souspli/shell/nostr/index.js'
-import { toChecksumAddress } from '@souspli/shell/address.js'
+import { shortAddress, toChecksumAddress } from '@souspli/shell/address.js'
+import { identityQr } from '@souspli/shell/chrome/identity-qr.js'
+import { device } from '../platform/device.js'
 import { identityStore } from '../platform/identity.js'
 import type { CoreApi } from '../shared/api.js'
 import { button, el, notify } from './dom.js'
+import { scanIdentity } from './scan.js'
+
+/** An address on one line, at whatever size that takes. */
+const addressLine = (address: string): HTMLElement => el('p', 'mono address', toChecksumAddress(address))
 
 /** Your name, your identity, and how the relays are doing. */
-export function createYouPage(core: CoreApi, address: string): { root: HTMLElement; show(): Promise<void>; relays(r: RelayStatus[]): void } {
+export function createYouPage(core: CoreApi, address: string): { root: HTMLElement; show(): Promise<void>; conceal(): void; relays(r: RelayStatus[]): void } {
   const root = el('section', 'you')
   root.dataset.testid = 'you-page'
   root.hidden = true
+  /** Put away a key that is on the screen, and a camera that is on. */
+  const concealers: (() => void)[] = []
   const name = el('div')
+  const blocked = el('div')
   const relays = el('div')
 
   const section = (title: string, ...body: Node[]): HTMLElement => {
@@ -49,13 +58,49 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
     name.replaceChildren(input, el('p', 'dim', 'Public, signed by you, and not verified by anyone.'), save)
   }
 
+  async function drawBlocked(): Promise<void> {
+    const { authors, hiddenLetters } = await core.blockList()
+    blocked.replaceChildren(
+      ...(authors.length === 0 ? [el('p', 'dim', 'You have not blocked anyone.')] : []),
+      ...authors.map((a) => {
+        const row = el('div', 'blocked')
+        row.dataset.testid = 'blocked-author'
+        const who = el('span')
+        who.append(el('span', '', a.name || 'No name'), el('span', 'mono dim', ` ${shortAddress(a.key)}`))
+        row.append(who, button('Unblock', () => void core.unblockAuthor(a.scheme, a.key).then(drawBlocked)))
+        return row
+      }),
+      ...(hiddenLetters > 0
+        ? [
+            el('p', 'dim', `${hiddenLetters} ${hiddenLetters === 1 ? 'post or comment' : 'posts and comments'} you reported or hid.`),
+            button('Show them again', () => void core.showHiddenLetters().then(drawBlocked))
+          ]
+        : [])
+    )
+  }
+
+  const copyButton = (label: string, text: string, secret: boolean): HTMLButtonElement => {
+    const b = button(label, () =>
+      void device.copy({ text, secret }).then(
+        () => {
+          b.textContent = 'Copied'
+          setTimeout(() => (b.textContent = label), 1500)
+        },
+        () => notify('Could not copy it.', 'danger')
+      )
+    )
+    return b
+  }
+
   function backup(): HTMLElement {
     const box = el('div')
-    const closed = (): void =>
+    const closed = (): void => {
+      void device.shield({ on: false })
       box.replaceChildren(
         el('p', 'dim', 'Your identity is a private key kept on this phone only. Lose the phone without a copy and it is gone; nobody can reset it.'),
         button('Show private key', warn)
       )
+    }
     const warn = (): void =>
       box.replaceChildren(
         el('p', '', 'Anyone who sees this key can post as you, for good. Show it only where nobody is looking, and keep the copy somewhere safe.'),
@@ -64,21 +109,56 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
       )
     const show = async (): Promise<void> => {
       const { secretHex } = await identityStore.load()
-      const key = el('p', 'mono secret', secretHex ?? '')
+      if (!secretHex) return notify('There is no key to show.', 'danger')
+      await device.shield({ on: true })
+      const key = el('p', 'mono secret', secretHex)
       key.dataset.testid = 'you-secret'
-      box.replaceChildren(key, button('Hide', closed))
+      const qr = identityQr(secretHex)
+      qr.className = 'qr'
+      box.replaceChildren(
+        qr,
+        el('p', 'dim', 'On your other phone, open Souspli, then You → Use another identity → Scan a code. Scan it with nothing else: the code is the key.'),
+        key,
+        copyButton('Copy', secretHex, true),
+        button('Hide', closed)
+      )
     }
+    concealers.push(closed)
     closed()
     return box
   }
 
   function replace(): HTMLElement {
     const box = el('div')
-    const closed = (): void =>
+    let stopCamera = (): void => undefined
+    const closed = (): void => {
+      stopCamera()
       box.replaceChildren(
         el('p', 'dim', 'Already using Souspli on a computer? Bring that identity here and be the same person on both.'),
         button('Use another identity', form)
       )
+    }
+    const confirm = (r: { secretHex: string; address: string }): void => {
+      stopCamera()
+      if (r.address.replace(/^0x/i, '').toLowerCase() === address.toLowerCase()) {
+        closed()
+        return notify('That is the identity this phone already uses.')
+      }
+      box.replaceChildren(
+        el('p', '', 'From now on this phone will post as:'),
+        addressLine(r.address),
+        el('p', 'dim', 'What you posted as your current identity stays posted under it. Save its private key first if you may want it back.'),
+        button('Use this identity', () => void identityStore.save({ secretHex: r.secretHex }).then(() => location.reload(), (e) => notify(String(e), 'danger')), 'btn--danger'),
+        button('Cancel', closed)
+      )
+    }
+    const scan = (): void => {
+      const camera = scanIdentity((secretHex) => {
+        void core.readSecret(secretHex, 0).then((r) => ('error' in r ? (closed(), notify(r.error, 'danger')) : confirm(r)))
+      })
+      stopCamera = camera.stop
+      box.replaceChildren(camera.root, button('Cancel', closed))
+    }
     const form = (): void => {
       const typed = el('textarea', 'hn-textarea mono')
       typed.placeholder = 'private key, or recovery phrase'
@@ -97,15 +177,11 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
         const r = await core.readSecret(typed.value, Number(account.value) - 1)
         if ('error' in r) return void (err.textContent = r.error)
         typed.value = ''
-        box.replaceChildren(
-          el('p', '', 'From now on this phone will post as:'),
-          el('p', 'mono', toChecksumAddress(r.address)),
-          el('p', 'dim', 'What you posted as your current identity stays posted under it. Save its private key first if you may want it back.'),
-          button('Use this identity', () => void identityStore.save({ secretHex: r.secretHex }).then(() => location.reload(), (e) => notify(String(e), 'danger')), 'btn--danger'),
-          button('Cancel', closed)
-        )
+        confirm(r)
       }
       box.replaceChildren(
+        button('Scan a code', scan),
+        el('p', 'dim', 'or type or paste it:'),
         typed,
         el('label', 'dim', 'Account number, if it is a recovery phrase'),
         account,
@@ -114,22 +190,26 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
         button('Cancel', closed)
       )
     }
+    concealers.push(closed)
     closed()
     return box
   }
 
   root.append(
     section('Your name', name),
-    section('Your identity', el('p', 'mono', toChecksumAddress(address)), backup()),
+    section('Your identity', addressLine(address), copyButton('Copy address', toChecksumAddress(address), false), backup()),
     section('From another device', replace()),
+    section('Blocked', blocked),
     section('Relays', relays)
   )
   return {
     root,
     async show() {
       await drawName()
+      await drawBlocked()
       drawRelays(await core.relays())
     },
+    conceal: () => concealers.forEach((f) => f()),
     relays: drawRelays
   }
 }
