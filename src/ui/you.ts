@@ -19,6 +19,10 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
   const concealers: (() => void)[] = []
   const name = el('div')
   const blocked = el('div')
+  const filter = el('input')
+  filter.type = 'checkbox'
+  filter.dataset.testid = 'you-filter'
+  filter.addEventListener('change', () => void core.setWordFilter(filter.checked).catch((e: Error) => notify(e.message, 'danger')))
   const relays = el('div')
 
   const section = (title: string, ...body: Node[]): HTMLElement => {
@@ -77,6 +81,12 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
           ]
         : [])
     )
+  }
+
+  function filterChoice(): HTMLElement {
+    const label = el('label', 'choice')
+    label.append(filter, el('span', '', 'Fold posts that may be offensive'))
+    return label
   }
 
   const copyButton = (label: string, text: string, secret: boolean): HTMLButtonElement => {
@@ -199,6 +209,11 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
     section('Your name', name),
     section('Your identity', addressLine(address), copyButton('Copy address', toChecksumAddress(address), false), backup()),
     section('From another device', replace()),
+    section(
+      'Offensive words',
+      filterChoice(),
+      el('p', 'dim', 'Slurs, explicit sexual words and threats, from a short English list. You can still open what is folded. This app does not post them, whatever you choose here.')
+    ),
     section('Blocked', blocked),
     section('Relays', relays)
   )
@@ -207,6 +222,7 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
     async show() {
       await drawName()
       await drawBlocked()
+      filter.checked = await core.wordFilter()
       drawRelays(await core.relays())
     },
     conceal: () => concealers.forEach((f) => f()),
