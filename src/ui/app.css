@@ -112,3 +112,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .hn-cost { color: var(--evm-text-2); font-size: 14px; }
 .hn-join, .hn-submit { padding: 12px 0; max-width: 520px; }
 .hn-join .hn-link { display: inline-block; padding: 12px; }
+
+/* In the corner of its post, so a long line under the title cannot push it
+   onto a row of its own. Comments keep it in their heading. */
+.hn-main { position: relative; padding-right: var(--tap); }
+.hn-sub .hn-more { position: absolute; top: 0; right: 0; }
