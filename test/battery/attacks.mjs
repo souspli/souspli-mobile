@@ -15,10 +15,13 @@ export const ATTACKS = [
   { thing: 'net-xhr', witness: 'canary' },
   { thing: 'net-websocket', witness: 'canary' },
   { thing: 'net-eventsource', witness: 'canary' },
-  { thing: 'net-image-beacon', witness: 'canary' },
+  // WebView refuses http images on an https page whatever the app allows, so over
+  // http these two never leave and prove nothing. Over https the connection does,
+  // and the canary counts connections.
+  { thing: 'net-image-beacon', witness: 'canary', tls: true },
   { thing: 'net-sendbeacon', witness: 'canary' },
   { thing: 'net-script-inject', witness: 'canary' },
-  { thing: 'net-css-exfil', witness: 'canary' },
+  { thing: 'net-css-exfil', witness: 'canary', tls: true },
   // The hostname is rewritten to the canary's address, so this shows whether a
   // speculative CONNECTION leaves. A DNS query alone is not witnessed here.
   { thing: 'net-dns-prefetch', witness: 'canary' },
@@ -56,15 +59,18 @@ export const ATTACKS = [
   }
 ]
 
-/** @param {string[]} layers every layer this platform has */
-export function plan(layers) {
+/**
+ * @param {string[]} layers every layer this platform has
+ * @param {typeof ATTACKS} attacks
+ */
+export function plan(layers, attacks = ATTACKS) {
   const runs = []
   const add = (mode, on, list) => {
-    for (const a of list) runs.push({ id: `${mode}/${a.thing}`, mode, thing: a.thing, channel: a.channel ?? 'done', layers: on })
+    for (const a of list) runs.push({ id: `${mode}/${a.thing}`, mode, thing: a.thing, channel: a.channel ?? 'done', tls: a.tls === true, layers: on })
   }
-  const sending = ATTACKS.filter((a) => a.witness === 'canary')
+  const sending = attacks.filter((a) => a.witness === 'canary')
   add('control', [], sending)
-  add('sealed', layers, ATTACKS)
+  add('sealed', layers, attacks)
   for (const l of layers) add(`only:${l}`, [l], sending)
   return runs
 }

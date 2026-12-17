@@ -2,6 +2,7 @@
 //
 //   pnpm battery                 then type the address it prints into the app
 //   pnpm battery --host 10.0.2.2 for the Android emulator
+//   pnpm battery --only a,b      just these attacks; recorded separately
 //
 // The phone asks for each letter, opens it in the container, and reports back
 // over its own native connection. The canary is asked what IT heard.
@@ -23,6 +24,9 @@ const lan = () =>
 const host = arg('host') ?? lan()
 const port = Number(arg('port') ?? 4201)
 const SETTLE_MS = 600
+const only = arg('only')?.split(',')
+const attacks = only ? ATTACKS.filter((a) => only.includes(a.thing)) : ATTACKS
+if (only && attacks.length !== only.length) throw new Error(`no such attack among: ${only.join(', ')}`)
 const root = new URL('..', import.meta.url)
 
 function letter(name) {
@@ -57,7 +61,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/hello') {
       // { platform, engine, scheme, layers: [...], missing: [...] }
       device = await body(req)
-      runs = plan(device.layers)
+      runs = plan(device.layers, attacks)
       results.clear()
       console.log(`\n${device.platform}, ${device.engine}`)
       if (device.missing?.length) console.log(`NOT AVAILABLE on this engine: ${device.missing.join(', ')}`)
@@ -67,10 +71,11 @@ const server = createServer(async (req, res) => {
       const run = runs.find((r) => r.id === url.searchParams.get('id'))
       if (!run || !device) return reply(404, {})
       canary.take()
+      const urls = run.tls ? { ...canary.urls, http: canary.urls.http.replace('http:', 'https:') } : canary.urls
       return reply(200, {
         ...run,
         html: retarget(letter(run.thing), { scheme: device.scheme, canaryHost: canary.host }),
-        args: { type: 'test', args: { greeting: 'hello-cage', canary: canary.urls }, attachments: [], mode: 'view' }
+        args: { type: 'test', args: { greeting: 'hello-cage', canary: urls }, attachments: [], mode: 'view' }
       })
     }
     if (req.method === 'POST' && url.pathname === '/result') {
@@ -96,7 +101,7 @@ const server = createServer(async (req, res) => {
 
 function finish() {
   const modes = [...new Set(runs.map((r) => r.mode))].filter((m) => m !== 'control')
-  const table = ATTACKS.map((a) => {
+  const table = attacks.map((a) => {
     const row = { attack: a.thing }
     for (const m of modes) {
       if (m !== 'sealed' && a.witness !== 'canary') continue
@@ -108,9 +113,9 @@ function finish() {
   console.table(Object.fromEntries(table.map(({ attack, ...r }) => [attack, r])))
   const bad = table.filter((r) => r.sealed !== 'held')
   mkdirSync(new URL('test-results/', root), { recursive: true })
-  const out = new URL(`test-results/battery-${device.platform}.json`, root)
+  const out = new URL(`test-results/battery-${device.platform}${only ? '-partial' : ''}.json`, root)
   writeFileSync(out, JSON.stringify({ device, at: new Date().toISOString(), table, results: Object.fromEntries(results) }, null, 2))
-  console.log(bad.length ? `NOT HELD: ${bad.map((b) => `${b.attack} (${b.sealed})`).join(', ')}` : 'The container held against every attack.')
+  console.log(bad.length ? `NOT HELD: ${bad.map((b) => `${b.attack} (${b.sealed})`).join(', ')}` : `The container held against ${only ? 'these attacks' : 'every attack'}.`)
   if (device.missing?.length) console.log('...but with layers missing, so this engine is below the minimum.')
   console.log(`Everything recorded: ${fileURLToPath(out)}`)
   canary.close()

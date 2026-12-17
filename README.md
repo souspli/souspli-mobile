@@ -20,7 +20,8 @@ as source. Change them there, then move the submodule.
 | `spikes/` | Throwaway experiments. Nothing in the app depends on them |
 | `test/battery/`, `test/things/` | The escape battery for a phone's webview |
 
-Minimum versions: iOS 26; Android 13, with WebView 160 to open letters.
+Minimum versions: iOS 26; Android 13, with WebView 158 to open letters
+(the oldest the battery below has passed on).
 
 ## Build
 
@@ -57,7 +58,13 @@ layer alone. An attack only counts as **held** if the same letter reached the
 computer when nothing was stopping it; otherwise it is **inconclusive**. What it
 cannot see: a DNS lookup that is never followed by a connection.
 
-**Not yet run on a real phone.**
+| Run on | Result |
+|---|---|
+| Pixel 10 Pro, Android 17, WebView 158 (2026-12-17) | Held against all 22: 20 in one run, the image and CSS attacks in a second, once the battery sent them over https |
+| iPhone | Not yet run |
+
+On that phone, WebRTC from a blank frame was stopped by one layer only, the
+`Connection-Allowlist` header. Run the battery again on new WebView versions.
 
 ## License
 

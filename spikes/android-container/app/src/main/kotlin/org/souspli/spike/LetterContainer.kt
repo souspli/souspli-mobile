@@ -31,7 +31,8 @@ enum class Layer(val id: String, val feature: String?) {
     CSP("csp", null),
     /** Answer every request ourselves; anything the letter did not bring is a 404. */
     INTERCEPT("intercept", null),
-    /** WebSettings.blockNetworkLoads. Covers WebSocket from WebView 160. */
+    /** WebSettings.blockNetworkLoads. Covers WebSocket only from WebView 160;
+     *  before that, four other layers each stop one. */
     BLOCK_LOADS("block-loads", null),
     /** The Connection-Allowlist response header, empty. The layer that is meant
      *  to stop WebRTC. WebView 152 and later; there is no feature flag to ask. */
@@ -42,8 +43,8 @@ enum class Layer(val id: String, val feature: String?) {
     REMOVE_APIS("remove-apis", WebViewFeature.DOCUMENT_START_SCRIPT);
 
     companion object {
-        /** The first WebView with every layer. */
-        const val MIN_WEBVIEW = 160
+        /** The oldest WebView the battery has passed on. Lower it only by running it. */
+        const val MIN_WEBVIEW = 158
         private const val MIN_ALLOWLIST = 152
 
         fun version(context: Context): Int =
@@ -53,7 +54,7 @@ enum class Layer(val id: String, val feature: String?) {
             val v = version(context)
             for (l in entries) if (l.feature != null && !WebViewFeature.isFeatureSupported(l.feature)) add(l.id)
             if (v < MIN_ALLOWLIST) add("allowlist (WebView $v, needs $MIN_ALLOWLIST)")
-            if (v < MIN_WEBVIEW) add("block-loads for WebSocket (WebView $v, needs $MIN_WEBVIEW)")
+            if (v < MIN_WEBVIEW) add("a tested WebView (this is $v, the minimum is $MIN_WEBVIEW)")
             for (f in listOf(WebViewFeature.MULTI_PROFILE, WebViewFeature.WEB_MESSAGE_LISTENER, WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 if (!WebViewFeature.isFeatureSupported(f)) add(f)
             }
