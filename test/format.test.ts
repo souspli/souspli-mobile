@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { checkFormat } from '../src/worker/checks.js'
+import { formatTarget, loadVectors, runAll } from '@souspli/conformance/index.js'
 
 describe('the shared format code, from the submodule', () => {
   it('agrees with every conformance vector', () => {
-    const c = checkFormat()
-    expect(c.ok, c.detail).toBe(true)
+    const results = runAll(formatTarget, loadVectors())
+    expect(results.length).toBeGreaterThan(0)
+    expect(results.filter((r) => !r.ok)).toEqual([])
   })
 })
