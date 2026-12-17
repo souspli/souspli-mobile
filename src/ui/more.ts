@@ -1,3 +1,4 @@
+import { toChecksumAddress } from '@souspli/shell/address.js'
 import type { ForumRow } from '@souspli/shell/chrome/forum.js'
 import { device } from '../platform/device.js'
 import type { CoreApi } from '../shared/api.js'
@@ -10,6 +11,13 @@ import { closeSheet, showSheet } from './sheet.js'
 export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => string, gone: () => void): void {
   const name = row.name ?? shortKey(row.authorKey)
   const kind = kindOf(row)
+  // Anyone can take anyone's name. The address is what tells them apart, so it
+  // is here before anything is done about them.
+  const signer = (): HTMLElement[] => {
+    const address = el('p', 'address', toChecksumAddress(row.authorKey))
+    address.dataset.testid = 'more-address'
+    return row.nameShared ? [address, el('p', 'dim', 'Somebody else here goes by this name too. This is about this address only.')] : [address]
+  }
 
   const settle = (work: Promise<Record<string, unknown>>, said: string): void => {
     closeSheet()
@@ -30,6 +38,7 @@ export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => 
   const block = (): void =>
     showSheet(
       `Block ${name}?`,
+      ...signer(),
       el('p', '', 'You will not see anything they have written or will write, and their votes will not count for you. They are not told. You can undo this under You.'),
       testid(button('Block', () => settle(core.blockAuthor(row.envelopeHash, row.name ?? ''), `${name} is blocked.`), 'btn--danger'), 'block-go')
     )
@@ -59,5 +68,5 @@ export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => 
     )
   }
 
-  showSheet(`${name}’s ${kind}`, testid(button(`Report this ${kind}`, report), 'more-report'), testid(button(`Block ${name}`, block), 'more-block'))
+  showSheet(`${name}’s ${kind}`, ...signer(), testid(button(`Report this ${kind}`, report), 'more-report'), testid(button(`Block ${name}`, block), 'more-block'))
 }
