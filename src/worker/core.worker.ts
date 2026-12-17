@@ -119,6 +119,7 @@ const api: CoreApi = {
   forumFront: async (sort) => open().forumFront(sort),
   forumItem: async (h) => open().forumItem(h),
   forumSubmit: (input) => open().forumSubmit(input),
+  forumDelete: (h) => open().forumDelete(h),
   forumLink: async (h) => open().forumLink(h),
   setForumName: (name) => open().setForumName(name),
   vote: (h, dir) => open().castVote(h, dir),

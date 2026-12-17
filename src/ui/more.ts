@@ -6,7 +6,8 @@ import { button, el, notify } from './dom.js'
 import { kindOf, reportMail, reportText, REASONS, REPORT_TO } from './report.js'
 import { closeSheet, showSheet } from './sheet.js'
 
-/** What can be done about somebody else's post: report it, or block them.
+/** What can be done about a post: report somebody else's or block them, or
+ *  delete your own.
  *  `gone` is called once it should no longer be on the screen. */
 export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => string, gone: () => void): void {
   const name = row.name ?? shortKey(row.authorKey)
@@ -21,6 +22,9 @@ export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => 
 
   const settle = (work: Promise<Record<string, unknown>>, said: string): void => {
     closeSheet()
+    settleAfter(work, said)
+  }
+  const settleAfter = (work: Promise<Record<string, unknown>>, said: string): void => {
     void work.then(
       (r) => {
         if (typeof r.error === 'string') return notify(r.error, 'danger')
@@ -33,6 +37,24 @@ export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => 
   const testid = (b: HTMLButtonElement, id: string): HTMLButtonElement => {
     b.dataset.testid = id
     return b
+  }
+
+  if (row.isMe) {
+    const go = testid(
+      button('Delete', () => {
+        // The relay is asked and then checked, so the answer takes a moment.
+        go.disabled = true
+        go.textContent = 'Deleting…'
+        // Only this sheet: another may have been opened meanwhile.
+        settleAfter(core.forumDelete(row.envelopeHash).finally(() => void (go.isConnected && closeSheet())), `Your ${kind} is deleted.`)
+      }, 'btn--danger'),
+      'delete-go'
+    )
+    return showSheet(
+      `Delete your ${kind}?`,
+      el('p', '', `The relay stops giving it out, and it goes from this phone. Anyone whose app already received it still has it, and can pass it on.`),
+      go
+    )
   }
 
   const block = (): void =>
