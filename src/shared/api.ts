@@ -17,6 +17,8 @@ export interface CoreApi {
   forumFront(sort: 'top' | 'new'): Out
   forumItem(envelopeHash: string): Out
   forumSubmit(input: Record<string, unknown>): Out
+  /** Your own post or comment: off the relay, then off this phone. */
+  forumDelete(envelopeHash: string): Out
   forumLink(envelopeHash: string): Promise<string | null>
   setForumName(name: string): Out
   vote(envelopeHash: string, dir: 1 | -1 | 0): Out

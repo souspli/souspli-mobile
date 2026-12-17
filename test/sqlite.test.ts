@@ -85,7 +85,8 @@ it('runs the forum: join, post, comment, vote', async () => {
       status: () => [{ url: 'wss://relay.invalid', state: 'open', error: null, received: 0, refused: 0 }],
       connect: () => undefined,
       subscribe: () => undefined,
-      publishAndWait: async () => [{ url: 'wss://relay.invalid', outcome: 'accepted', message: '' }]
+      publishAndWait: async () => [{ url: 'wss://relay.invalid', outcome: 'accepted', message: '' }],
+      listBy: async () => []
     },
     credentials: { covers: () => false, known: () => null, check: async () => null },
     community: { relay: () => 'wss://relay.invalid', forum: () => welcomeForumBundle(), mayPrompt: () => true },
