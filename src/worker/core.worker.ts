@@ -14,6 +14,7 @@ import { SUGGESTED_RELAY, welcomeForumBundle } from '@souspli/shell/welcome/comm
 import type { Call, CoreApi, FromWorker } from '../shared/api.js'
 import { Admission } from './admission.js'
 import { blobTable, memoryStore, sqlDb } from './sqlite.js'
+import { REPORT_READERS } from '../shared/report-readers.js'
 
 const tell = (m: FromWorker): void => self.postMessage(m)
 
@@ -66,6 +67,7 @@ async function boot(secretHex: string): Promise<{ address: string }> {
       mayPrompt: () => true
     },
     filterWords: true,
+    reportTo: REPORT_READERS,
     // There is no torrent client here: nothing is served, and a pointer is
     // noted for when there is an HTTPS copy to fetch.
     magnetFor: () => null,
@@ -120,6 +122,7 @@ const api: CoreApi = {
   forumItem: async (h) => open().forumItem(h),
   forumSubmit: (input) => open().forumSubmit(input),
   forumDelete: (h) => open().forumDelete(h),
+  forumReport: (h, reason, note) => open().forumReport(h, reason, note),
   forumLink: async (h) => open().forumLink(h),
   setForumName: (name) => open().setForumName(name),
   vote: (h, dir) => open().castVote(h, dir),

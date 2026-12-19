@@ -10,7 +10,8 @@ const VERSION = '1'
 const KEY = 'terms-agreed'
 
 const RULES = [
-  'threats or harassment',
+  'threats, harassment or calls for violence',
+  'slurs, or claims that a group of people is less than human',
   'vulgarity',
   'anything sexual that involves a minor',
   'pornography',
@@ -72,7 +73,7 @@ export function termsAgreed(app: HTMLElement): Promise<void> {
       el('p', '', 'You agree not to post:'),
       list,
       el('p', '', 'Posts that break these rules are hidden or removed, and their authors can be shut out. You can report a post or block its author from the ⋯ beside it.'),
-      el('p', '', 'You must be 13 or older.'),
+      el('p', '', 'You must be 18 or older.'),
       links,
       go,
       el('p', 'dim', 'By pressing I agree, you accept the terms of use.')
