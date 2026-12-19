@@ -43,6 +43,8 @@ pnpm sync && open ios/App/App.xcodeproj         # on a Mac
 `check:deps` refuses to pass if this app's cryptography packages differ from the
 versions the desktop app is tested with.
 
+To publish on Google Play, see [docs/google-play.md](docs/google-play.md).
+
 ## Trying it without posting to the real forum
 
 Nothing posted to the forum can be taken back, so use a relay on your computer:

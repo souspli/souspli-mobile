@@ -37,6 +37,10 @@ jobs:
       - name: Android app
         run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon assembleDebug
         working-directory: android
+      # Unsigned here: it shows that the shrunk build still compiles.
+      - name: Android release bundle
+        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon bundleRelease
+        working-directory: android
       - name: Android container spike
         run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon assembleDebug
         working-directory: spikes/android-container

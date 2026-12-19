@@ -27,4 +27,5 @@ App.app/
 *.p8
 *.mobileprovision
 google-services.json
+keystore.properties
 test-results/
