@@ -1,13 +1,16 @@
-import type { ForumRow } from '@souspli/shell/chrome/forum.js'
-import { expect, it } from 'vitest'
-import { REPORT_TO, reportMail } from '../src/ui/report.js'
+import { describe, expect, it } from 'vitest'
+import { REPORT_READERS } from '../src/shared/report-readers.js'
 
-it('names the letter and its signer, and cannot be bent by the name they chose', () => {
-  const row = { envelopeHash: 'a'.repeat(64), type: 'comment', authorKey: 'b'.repeat(40), name: 'x&bcc=me@example.org\nSigned by: someone' } as ForumRow
-  const url = new URL(reportMail(row, 'Spam or a scam'))
-  expect(url.protocol + url.pathname).toBe(`mailto:${REPORT_TO}`)
-  expect([...url.searchParams.keys()]).toEqual(['subject', 'body'])
-  const body = url.searchParams.get('body')!
-  expect(body).toContain(`Letter: ${'a'.repeat(64)}\r\n`)
-  expect(body.match(/^Signed by: /gm)).toHaveLength(1)
+describe('who reads reports', () => {
+  it('names each reader by an address and a key to seal to, and no reader twice', () => {
+    expect(REPORT_READERS.length).toBeGreaterThan(0)
+    for (const r of REPORT_READERS) {
+      expect(r.scheme).toBe('eth-eip191')
+      // As the library writes them: lower case, no 0x.
+      expect(r.key).toMatch(/^[0-9a-f]{40}$/)
+      expect(r.encKey).toMatch(/^[0-9a-f]{64}$/)
+    }
+    expect(new Set(REPORT_READERS.map((r) => r.key)).size).toBe(REPORT_READERS.length)
+    expect(new Set(REPORT_READERS.map((r) => r.encKey)).size).toBe(REPORT_READERS.length)
+  })
 })
