@@ -58,8 +58,9 @@ Google's rule for apps where people post requires that a person accepts terms sa
 what may not be posted, before posting. The app shows them before anything else
 (`src/ui/terms.ts`), and the full text is at `https://souspli.org/use/terms/`.
 
-The terms say that we can remove a post from our relay and refuse a key. Today that
-means changing the relay's database by hand: the relay has no command for either.
+The terms say that we can remove a post from our relay and refuse a key. The relay's
+`scripts/admin.mjs`, in the desktop repository, does both from the letter hash that a
+report gives.
 
 ### Store listing
 

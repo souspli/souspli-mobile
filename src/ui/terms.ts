@@ -10,7 +10,8 @@ const VERSION = '1'
 const KEY = 'terms-agreed'
 
 const RULES = [
-  'threats, harassment or hatred of people',
+  'threats or harassment',
+  'vulgarity',
   'anything sexual that involves a minor',
   'pornography',
   'somebody else’s private information',
@@ -67,6 +68,7 @@ export function termsAgreed(app: HTMLElement): Promise<void> {
     page.append(
       el('h1', '', 'Before you start'),
       el('p', '', 'Souspli has a public forum. What you post there is signed by you, and anyone can read it.'),
+      el('p', '', 'We expect good manners at all times, and clear, articulate posts made in good faith that keep to the subject.'),
       el('p', '', 'You agree not to post:'),
       list,
       el('p', '', 'Posts that break these rules are hidden or removed, and their authors can be shut out. You can report a post or block its author from the ⋯ beside it.'),
