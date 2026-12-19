@@ -21,7 +21,7 @@
     "release:android": "node scripts/release-android.mjs"
   },
   "dependencies": {
-    "@capacitor/core": "9.1.1",
+    "@capacitor/core": "9.2.0",
     "@noble/ciphers": "2.2.0",
     "@noble/curves": "2.2.0",
     "@noble/hashes": "2.2.0",
@@ -32,12 +32,12 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@capacitor/android": "9.1.1",
-    "@capacitor/cli": "9.1.1",
-    "@capacitor/ios": "9.1.1",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/ios": "9.2.0",
     "@types/node": "22.20.1",
     "typescript": "5.9.3",
-    "vite": "8.3.4",
+    "vite": "8.3.8",
     "vitest": "4.1.12"
   }
 }
