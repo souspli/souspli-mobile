@@ -17,7 +17,8 @@
     "check:deps": "node scripts/check-shared-deps.mjs",
     "sync": "pnpm build && cap sync",
     "battery": "node scripts/battery.mjs",
-    "test-relay": "node scripts/test-relay.mjs"
+    "test-relay": "node scripts/test-relay.mjs",
+    "release:android": "node scripts/release-android.mjs"
   },
   "dependencies": {
     "@capacitor/core": "9.1.1",
