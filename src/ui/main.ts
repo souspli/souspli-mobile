@@ -9,6 +9,7 @@ import { button, el, notify } from './dom.js'
 import { showMore } from './more.js'
 import { closeSheet } from './sheet.js'
 import { HOME, Trail, type Place } from './trail.js'
+import { termsAgreed } from './terms.js'
 import { createYouPage } from './you.js'
 
 declare global {
@@ -28,6 +29,9 @@ function stopped(title: string, why: string): void {
 }
 
 async function main(): Promise<void> {
+  // Nothing is made, read or sent before this.
+  await termsAgreed(app)
+  app.replaceChildren()
   let onChanged = (): void => undefined
   let onRelays = (_r: RelayStatus[]): void => undefined
   const core = startCore({
