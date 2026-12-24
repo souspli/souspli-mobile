@@ -6,7 +6,18 @@ import { defineConfig } from 'vitest/config'
 // which is why their versions must match (scripts/check-shared-deps.mjs).
 const shared = fileURLToPath(new URL('./vendor/souspli/src', import.meta.url))
 
+// A relay on this computer, for trying the app without posting to the real one:
+// VITE_TEST_RELAY=ws://127.0.0.1:4202 pnpm sync (see scripts/test-relay.mjs).
+const testRelay = process.env.VITE_TEST_RELAY
+if (testRelay && !/^ws:\/\/127\.0\.0\.1:\d+$/.test(testRelay)) throw new Error('VITE_TEST_RELAY is for a relay on 127.0.0.1')
+
 export default defineConfig({
+  plugins: [
+    {
+      name: 'test-relay',
+      transformIndexHtml: (html: string) => (testRelay ? html.replace("connect-src 'self'", `connect-src 'self' ${testRelay}`) : html)
+    }
+  ],
   resolve: { alias: { '@souspli': shared } },
   worker: { format: 'es' },
   // sqlite-wasm finds its .wasm beside its own module; pre-bundling moves it.
