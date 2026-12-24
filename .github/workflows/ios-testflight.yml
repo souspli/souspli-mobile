@@ -1,0 +1,129 @@
+name: iOS to TestFlight
+
+# Builds the iPhone app on a GitHub Mac, signs it and sends it to TestFlight.
+# Started by hand only. docs/ios-release.md says what it needs.
+
+on:
+  workflow_dispatch:
+    inputs:
+      internal_only:
+        description: Internal testers only (the build can never go to external testers or the App Store)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: build, sign, upload
+    # Only master is sent to testers.
+    if: github.ref == 'refs/heads/master'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    # The signing key is only given to runs this environment lets through.
+    environment: testflight
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          submodules: true
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+        with:
+          version: 11
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm sync
+
+      - name: Which Xcode
+        run: xcodebuild -version && xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Check the settings are there
+        env:
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          missing=0
+          for name in TEAM KEY_ID ISSUER P8; do
+            if [ -z "${!name}" ]; then echo "::error::$name is not set, see docs/ios-release.md"; missing=1; fi
+          done
+          exit $missing
+
+      - name: Put the App Store Connect key where Xcode can read it
+        env:
+          P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          umask 077
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/asc.p8"
+
+      # A build number has to be higher than every earlier one for the same
+      # version. The time is, and it says when the build was made.
+      - name: Build number
+        run: echo "BUILD_NUMBER=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_ENV"
+
+      # No certificate is stored here. With the key, Xcode asks Apple for the
+      # signing certificate and profile, which Apple keeps on its side.
+      - name: Archive
+        env:
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: >
+          xcodebuild archive
+          -project ios/App/App.xcodeproj -scheme App
+          -destination 'generic/platform=iOS'
+          -archivePath "$RUNNER_TEMP/Souspli.xcarchive"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc.p8"
+          -authenticationKeyID "$KEY_ID"
+          -authenticationKeyIssuerID "$ISSUER"
+          DEVELOPMENT_TEAM="$TEAM"
+          CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+      - name: Export options
+        env:
+          TEAM: ${{ vars.APPLE_TEAM_ID }}
+          INTERNAL_ONLY: ${{ inputs.internal_only }}
+        run: |
+          plist="$RUNNER_TEMP/export.plist"
+          plutil -create xml1 "$plist"
+          plutil -insert method -string app-store-connect "$plist"
+          plutil -insert destination -string upload "$plist"
+          plutil -insert signingStyle -string automatic "$plist"
+          plutil -insert teamID -string "$TEAM" "$plist"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$plist"
+          plutil -insert testFlightInternalTestingOnly -bool "$INTERNAL_ONLY" "$plist"
+          cat "$plist"
+
+      - name: Sign and upload to TestFlight
+        env:
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: >
+          xcodebuild -exportArchive
+          -archivePath "$RUNNER_TEMP/Souspli.xcarchive"
+          -exportOptionsPlist "$RUNNER_TEMP/export.plist"
+          -exportPath "$RUNNER_TEMP/export"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc.p8"
+          -authenticationKeyID "$KEY_ID"
+          -authenticationKeyIssuerID "$ISSUER"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"
+
+      - name: Say what was sent
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/Souspli.xcarchive/Info.plist")
+          echo "Sent $version ($BUILD_NUMBER) to TestFlight" >> "$GITHUB_STEP_SUMMARY"
