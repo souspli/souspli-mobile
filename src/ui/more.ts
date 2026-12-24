@@ -1,9 +1,8 @@
 import { toChecksumAddress } from '@souspli/shell/address.js'
 import type { ForumRow } from '@souspli/shell/chrome/forum.js'
-import { device } from '../platform/device.js'
 import type { CoreApi } from '../shared/api.js'
 import { button, el, notify } from './dom.js'
-import { kindOf, reportMail, reportText, REASONS, REPORT_TO } from './report.js'
+import { kindOf, REASONS, REPORT_TO } from './report.js'
 import { closeSheet, showSheet } from './sheet.js'
 
 /** What can be done about a post: report somebody else's or block them, or
@@ -70,22 +69,36 @@ export function showMore(core: CoreApi, row: ForumRow, shortKey: (k: string) => 
     why.setAttribute('aria-label', 'What is wrong with it')
     why.dataset.testid = 'report-reason'
     for (const r of REASONS) why.append(el('option', '', r))
+    const note = el('textarea', 'hn-input hn-textarea')
+    note.placeholder = 'Anything to add (optional)'
+    note.maxLength = 1000
+    note.dataset.testid = 'report-note'
+    const go = testid(
+      button('Send the report', () => {
+        go.disabled = true
+        go.textContent = 'Sending…'
+        void core
+          .forumReport(row.envelopeHash, why.value, note.value)
+          .then((r) => {
+            if (typeof r.error === 'string') throw new Error(r.error)
+            // Only this sheet: another may have been opened meanwhile.
+            if (go.isConnected) closeSheet()
+            settleAfter(core.hideLetter(row.envelopeHash), 'Reported, and hidden on this phone.')
+          })
+          .catch((e: Error) => {
+            go.disabled = false
+            go.textContent = 'Send the report'
+            notify(`${e.message}. You can also write to ${REPORT_TO}.`, 'danger')
+          })
+      }),
+      'report-go'
+    )
     showSheet(
       `Report this ${kind}`,
       why,
-      el('p', 'dim', `This writes an email to ${REPORT_TO} for you to send from your own mail app, so they will see your email address. The ${kind} disappears from this phone straight away.`),
-      testid(
-        button('Write the email', () => {
-          settle(core.hideLetter(row.envelopeHash), `Hidden. If no mail app opened, write to ${REPORT_TO}.`)
-          location.href = reportMail(row, why.value) // the system's mail app, not this view
-        }),
-        'report-go'
-      ),
-      button('Copy the report instead', () => {
-        const { subject, body } = reportText(row, why.value)
-        void device.copy({ text: `${subject}\n\n${body}`, secret: false })
-        settle(core.hideLetter(row.envelopeHash), `Hidden, and the report is copied. Send it to ${REPORT_TO}.`)
-      }),
+      note,
+      el('p', 'dim', `This sends a private letter to the people who run the forum. It is signed by you, so they see your name and address, and nobody else can read it. The ${kind} disappears from this phone straight away.`),
+      go,
       button('Only hide it', () => settle(core.hideLetter(row.envelopeHash), 'Hidden.'))
     )
   }

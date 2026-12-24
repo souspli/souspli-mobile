@@ -128,7 +128,9 @@ Notes for whoever fills this in:
 - The relay keeps a scrambled form of the IP address for about two hours to limit how
   much one connection posts. Google's form has no entry for an IP address used that way.
   The privacy policy describes it.
-- A report is an email sent from the person's own mail app, not by this app.
+- A report is sent by the app as an encrypted letter that only the two accounts in
+  `src/shared/report-readers.ts` can open. It is user-generated content like a post,
+  under the same entry.
 - The camera picture is read on the phone and not sent, so it is not collected.
 
 ### Account deletion
@@ -146,8 +148,8 @@ sharing. No purchases.
 
 ### Target audience
 
-The privacy policy says the app is not for children under 13. Choosing **18 and over**
-alone is the least demanding answer for a forum; adding 13–17 brings extra checks.
+**18 and over** only, as the terms and the agreement screen say. That keeps Google's
+Families rules out of it and allows its Restrict Minor Access setting.
 
 ### Other declarations
 
