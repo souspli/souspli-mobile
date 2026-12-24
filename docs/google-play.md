@@ -52,11 +52,15 @@ minutes. It needs none of the store listing or the forms below.
 Play Console asks for all of the following under **Policy → App content** and
 **Grow → Store presence**.
 
-### Still to build
+### Terms of use
 
-Google's rule for apps where people post requires that a person **accepts terms of use
-that say what may not be posted, before posting**. The app has reporting, blocking, a
-word filter and a privacy policy, and no such terms yet.
+Google's rule for apps where people post requires that a person accepts terms saying
+what may not be posted, before posting. The app shows them before anything else
+(`src/ui/terms.ts`), and the full text is at `https://souspli.org/use/terms/`.
+
+The terms say that we can remove a post from our relay and refuse a key. The relay's
+`scripts/admin.mjs`, in the desktop repository, does both from the letter hash that a
+report gives.
 
 ### Store listing
 
@@ -86,8 +90,9 @@ word filter and a privacy policy, and no such terms yet.
   ```
 - **Category:** Social. **Contact email:** security@souspli.org.
   **Website:** https://souspli.org
-- **Graphics:** icon 512×512, feature graphic 1024×500, at least two phone screenshots.
-  Not made yet.
+- **Graphics**, in [google-play/](google-play/): `icon-512.png`, `feature-1024x500.png`,
+  and four phone screenshots at 1080×1920. The screenshots show invented posts on a
+  relay on the developer's computer, never the real forum.
 
 ### Privacy policy
 

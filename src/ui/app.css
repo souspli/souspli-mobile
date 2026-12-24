@@ -124,3 +124,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .hn-row > .hn-folded { flex: 1; padding: 0; }
 .hn-row > .hn-more { padding: 10px 4px; }
 .hn-folded .hn-link { display: inline-block; padding: 10px 8px; color: var(--evm-text-1); }
+
+.terms ul { padding-left: 20px; margin: 0 0 12px; }
+.terms li { margin: 4px 0; }
+.terms a { color: var(--brand); }
+.terms .btn { width: 100%; margin: 8px 0; }
