@@ -26,6 +26,9 @@ export interface CoreApi {
   hideLetter(envelopeHash: string): Out
   showHiddenLetters(): Promise<void>
   blockList(): Promise<{ authors: { scheme: string; key: string; name: string }[]; hiddenLetters: number }>
+  /** Whether posts with offensive words are folded. They are never posted from here. */
+  wordFilter(): Promise<boolean>
+  setWordFilter(on: boolean): Promise<void>
   relays(): Promise<RelayStatus[]>
   /** The app is in front again after being away: sockets may be dead. */
   reconnect(): Promise<void>

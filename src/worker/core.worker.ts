@@ -65,6 +65,7 @@ async function boot(secretHex: string): Promise<{ address: string }> {
       forum: () => welcomeForumBundle(),
       mayPrompt: () => true
     },
+    filterWords: true,
     // There is no torrent client here: nothing is served, and a pointer is
     // noted for when there is an HTTPS copy to fetch.
     magnetFor: () => null,
@@ -126,6 +127,8 @@ const api: CoreApi = {
   hideLetter: async (h) => open().hideLetter(h),
   showHiddenLetters: async () => open().showHiddenLetters(),
   blockList: async () => open().blockList() as Awaited<ReturnType<CoreApi['blockList']>>,
+  wordFilter: async () => open().wordFilter(),
+  setWordFilter: async (on) => open().setWordFilter(on),
   relays: async (): Promise<RelayStatus[]> => nostr.status(),
   async reconnect() {
     // A socket that slept can look open and be dead. Ask again from the cursor.

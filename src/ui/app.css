@@ -117,3 +117,10 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
    onto a row of its own. Comments keep it in their heading. */
 .hn-main { position: relative; padding-right: var(--tap); }
 .hn-sub .hn-more { position: absolute; top: 0; right: 0; }
+
+.choice { display: flex; align-items: center; gap: 12px; min-height: var(--tap); }
+.choice input { width: 22px; height: 22px; margin: 0; accent-color: var(--brand); }
+.hn-row:has(> .hn-folded) { align-items: center; }
+.hn-row > .hn-folded { flex: 1; padding: 0; }
+.hn-row > .hn-more { padding: 10px 4px; }
+.hn-folded .hn-link { display: inline-block; padding: 10px 8px; color: var(--evm-text-1); }
