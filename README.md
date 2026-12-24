@@ -1,8 +1,9 @@
 # Souspli for Android and iOS
 
 The phone apps for [Souspli](https://github.com/souspli/souspli): signed letters,
-and the forum. **Early development.** The forum works on Android; nothing is
-published yet, and iOS has no key storage, so the app stops there.
+and the forum. **Early development.** The forum works on Android and on an
+iPhone; nothing is published yet. The iPhone app reaches testers through
+TestFlight.
 
 The first version will let you join the forum, post, comment and vote, and open
 and verify letters. It contains no torrent client.
