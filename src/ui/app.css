@@ -26,6 +26,8 @@ h1 { font-size: 20px; } h2 { font-size: 16px; margin: 0 0 8px; }
 p { margin: 0 0 12px; }
 .dim { color: var(--evm-text-2); font-size: 14px; }
 .mono { font-family: var(--evm-font-mono); font-size: 14px; }
+/* 42 characters, each 0.6em wide, in a card's width. */
+.address { font-size: min(14px, calc((100vw - 68px) / 25.6)); }
 .error, .hn-error { color: var(--evm-danger); min-height: 1.4em; }
 
 .offline { background: var(--evm-surface-3); color: var(--evm-text-2); font-size: 13px; padding: 6px 16px; }
@@ -62,6 +64,17 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .toast[data-tone='danger'] { border-left: 4px solid var(--evm-danger); }
 .toast[data-tone='success'] { border-left: 4px solid var(--evm-success); }
 
+.blocked { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--tap); }
+.qr { display: block; width: 100%; max-width: 320px; margin: 0 auto 12px; border-radius: var(--evm-radius-md); }
+.scan video { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--evm-radius-md); background: #000; margin-bottom: 8px; }
+
+.sheet {
+  width: 100%; max-width: 520px; margin: auto auto 0; border: 0; border-radius: 16px 16px 0 0; color: inherit; background: var(--evm-surface-2);
+  padding: 20px 16px calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+}
+.sheet::backdrop { background: rgb(0 0 0 / 0.6); }
+.sheet .btn { display: block; width: 100%; margin: 8px 0 0; }
+
 /* ── The forum page ── */
 .hn-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .hn-bar { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 16px; background: var(--brand); color: var(--on-brand); min-height: 48px; }
@@ -83,6 +96,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .hn-domain, .hn-type { color: var(--evm-text-2); font-size: 13px; }
 .hn-sub, .hn-chead { color: var(--evm-text-2); font-size: 14px; }
 .hn-sub .hn-link, .hn-actions .hn-link, .hn-chead .hn-link, .hn-toggle { color: var(--evm-text-1); text-decoration: none; display: inline-block; padding: 10px 4px; }
+.hn-more { min-width: var(--tap); text-align: center; font-weight: 700; }
 .hn-user--key { font-family: var(--evm-font-mono); font-size: 13px; }
 .hn-user--me { color: var(--brand); }
 .hn-folded, .hn-empty { color: var(--evm-text-2); padding: 12px 0; }
@@ -98,3 +112,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .hn-cost { color: var(--evm-text-2); font-size: 14px; }
 .hn-join, .hn-submit { padding: 12px 0; max-width: 520px; }
 .hn-join .hn-link { display: inline-block; padding: 12px; }
+
+/* In the corner of its post, so a long line under the title cannot push it
+   onto a row of its own. Comments keep it in their heading. */
+.hn-main { position: relative; padding-right: var(--tap); }
+.hn-sub .hn-more { position: absolute; top: 0; right: 0; }

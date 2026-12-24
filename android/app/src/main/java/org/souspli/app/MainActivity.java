@@ -11,16 +11,18 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(IdentityStorePlugin.class);
+        registerPlugin(DevicePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        // Back goes to the last place in the app (src/ui/main.ts keeps them as
-        // history), and leaves the app from the first one without closing it.
+        // The page knows where Back goes (src/ui/trail.ts). When it has nowhere,
+        // or is not there to answer, Back leaves the app without closing it.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 WebView view = getBridge().getWebView();
-                if (view.canGoBack()) view.goBack();
-                else moveTaskToBack(true);
+                view.evaluateJavascript("window.souspliBack ? window.souspliBack() : false", (went) -> {
+                    if (!"true".equals(went)) moveTaskToBack(true);
+                });
             }
         });
     }

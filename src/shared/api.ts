@@ -20,6 +20,12 @@ export interface CoreApi {
   forumLink(envelopeHash: string): Promise<string | null>
   setForumName(name: string): Out
   vote(envelopeHash: string, dir: 1 | -1 | 0): Out
+  /** Whoever signed this letter. On this phone only, and nobody is told. */
+  blockAuthor(envelopeHash: string, name: string): Out
+  unblockAuthor(scheme: string, key: string): Promise<void>
+  hideLetter(envelopeHash: string): Out
+  showHiddenLetters(): Promise<void>
+  blockList(): Promise<{ authors: { scheme: string; key: string; name: string }[]; hiddenLetters: number }>
   relays(): Promise<RelayStatus[]>
   /** The app is in front again after being away: sockets may be dead. */
   reconnect(): Promise<void>

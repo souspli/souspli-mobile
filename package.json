@@ -5,7 +5,9 @@
   "description": "Souspli for Android and iOS: signed letters, and the forum.",
   "license": "Apache-2.0",
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "repository": "github:souspli/souspli-mobile",
   "scripts": {
     "dev": "vite",
@@ -25,6 +27,7 @@
     "@scure/bip32": "2.2.0",
     "@scure/bip39": "2.2.0",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "qr": "0.7.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
