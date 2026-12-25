@@ -40,6 +40,17 @@ export interface LetterOpen {
   credential: 'checkable' | 'not-here' | null
 }
 
+/** What a proof must show to join the forum, and what it must be made for. */
+export interface ForumAdmission {
+  root: string
+  /** The rule in words. */
+  requires: string
+  scope: string
+  address: string
+  minAge?: number
+  nationalityIn?: string[]
+}
+
 /** What this phone concluded about the passport proof a letter carries. */
 export type LetterCredential =
   | { status: 'verified'; proof: { minAge?: number; nationalityIn?: string[]; scope: string; provedAt: number; anchor: string } }
@@ -54,6 +65,10 @@ export interface CoreApi {
   readSecret(typed: string, account: number): Promise<{ secretHex: string; address: string } | { error: string }>
   forumState(): Out
   forumJoin(name: string): Out
+  /** What the forum asks of someone joining when it admits by passport proof; null when a name is enough. */
+  forumAdmission(): Promise<ForumAdmission | { error: string } | null>
+  /** Joins with a proof made on this phone (ui/prove.ts). Nothing is published unless this phone would itself accept the proof. */
+  forumJoinWithProof(name: string, proofPackage: unknown): Out
   forumFront(sort: 'top' | 'new'): Out
   forumItem(envelopeHash: string): Out
   forumSubmit(input: Record<string, unknown>): Out

@@ -64,11 +64,11 @@ Only debug builds may use such an address.
 
 A letter can carry a proof about its signer's passport: that they hold a valid one, and optionally an age or a nationality, with no name attached. The phone checks these with the desktop app's own verifier (`vendor/souspli/src/shell/credential/proof.ts`) and the same pinned keys, in a worker that is started for one letter and ended after it (`src/worker/credential.worker.ts`). An open letter says what was proved, or why the proof failed. Verdicts are kept, so each proof is checked once.
 
-Not here yet: making a proof on the phone, and checking a letter that carries the passport itself.
+Not here yet: checking a letter that carries the passport itself.
 
 ### Reading a passport (Android)
 
-`PassportPlugin.kt` reads a passport's chip over NFC, with the reader from the [NFC ID tools](https://github.com/souspli/nfcid) cut down to what a proof needs: the signed list of hashes (EF.SOD) and the data page (DG1). No photo and no other file is read. The chip is unlocked with the document number and two dates the person types; those and the reading go to the page that asked, are written nowhere, and appear in no log. Nothing uses the reading yet: a test build (one made with `VITE_TEST_PASSPORT_ROOT`) has a "Passport reader" section under You that reads and reports only how many bytes came back.
+`PassportPlugin.kt` reads a passport's chip over NFC, with the reader from the [NFC ID tools](https://github.com/souspli/nfcid) cut down to what a proof needs: the signed list of hashes (EF.SOD) and the data page (DG1). No photo and no other file is read. The chip is unlocked with the document number and two dates the person types; those and the reading go to the page that asked, are written nowhere, and appear in no log. A test build (one made with `VITE_TEST_PASSPORT_ROOT`) has a "Passport reader" section under You that reads and reports only how many bytes came back.
 
 It uses [JMRTD](https://jmrtd.org) and scuba, which are LGPL libraries, unmodified from Maven Central, with Bouncy Castle.
 
@@ -79,6 +79,20 @@ VITE_TEST_PASSPORT_ROOT=0x2f401ce84ccc4baaac6e2ec29585e31c95867e7da21ce6bbb33361
 ```
 
 `pnpm release:android` refuses to run with this set.
+
+### Joining a forum that admits by proof
+
+When the app's forum has a passport rule, pressing Join opens a sheet that reads the passport, makes the proof on the phone and publishes it with the name (`src/ui/join-proof.ts`). The proof is made by the desktop app's prover (`vendor/souspli/src/shell/credential/prove.ts`) in a worker that the page ends as soon as it answers (`src/worker/prove.worker.ts`); on a Pixel 10 Pro that takes about 40 seconds. The core checks the proof before anything is published, and if the relay does not take it the forum stays unjoined and the same proof can be offered again without making it twice.
+
+Proving needs about 46 MB of files (circuits, reference string, certificate registries) that are not in this repository. `pnpm build` fetches whichever are missing into `public/proving` and checks every one against the hashes the desktop repository pins; the app checks them again each time it reads one. They ship inside the app.
+
+The real forum has no passport rule. To try this, build against a test relay with a forum that has one:
+
+```sh
+VITE_TEST_RELAY=ws://127.0.0.1:<port> VITE_TEST_FORUM_FILE=/path/to/forum.thing pnpm sync
+```
+
+`VITE_TEST_FORUM_FILE` is refused without `VITE_TEST_RELAY`, and by `pnpm release:android`. With `VITE_TEST_PASSPORT_ROOT` as well, and `SOUSPLI_TEST_REGISTRY` naming that made-up state's registry file, the prover accepts its passports too; such a passport has no chip, so the page takes its reading from `window.souspliTestReading(dg1, sod)` (base64), which exists in those builds only.
 
 ## The container spike
 

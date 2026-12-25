@@ -18,8 +18,8 @@ if (process.env.VITE_TEST_RELAY) {
   process.exit(1)
 }
 // Nor one that takes a made-up state's passports for real ones.
-if (process.env.VITE_TEST_PASSPORT_ROOT) {
-  console.error('VITE_TEST_PASSPORT_ROOT is set: a release trusts real states only. Unset it and run this again.')
+if (process.env.VITE_TEST_PASSPORT_ROOT || process.env.VITE_TEST_FORUM_FILE || process.env.VITE_TEST_FORUM) {
+  console.error('A test passport root or test forum is set: a release has the real forum and trusts real states only. Unset them and run this again.')
   process.exit(1)
 }
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' })

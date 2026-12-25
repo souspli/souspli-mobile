@@ -74,6 +74,14 @@ export function passportForm(done: (reading: PassportReading) => void): { root: 
     }
   }
 
+  // TEST builds only: stands in for the chip, so a made-up passport (which has
+  // none) can be taken through proving. Not in a release: the setting is fixed
+  // at build time and release builds refuse it.
+  if (import.meta.env.VITE_TEST_PASSPORT_ROOT) {
+    const b = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+    ;(window as unknown as { souspliTestReading?: (dg1: string, sod: string) => void }).souspliTestReading = (dg1, sod) => done({ dg1: b(dg1), sod: b(sod) })
+  }
+
   root.append(
     el('p', 'dim', 'The chip only answers to someone who can see the passport, so it asks for three things printed in it. They are used to unlock the chip and are not kept.'),
     field('Document number', number),
