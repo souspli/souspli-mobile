@@ -2,8 +2,8 @@
 
 The phone apps for [Souspli](https://github.com/souspli/souspli): signed letters,
 and the forum. **Early development.** The forum works on Android and on an
-iPhone, and both reach testers through the stores' test channels. Opening a
-letter is being built: Android first, and not yet tried on a phone.
+iPhone, and both reach testers through the stores' test channels. On Android a
+letter can be opened from a file (tried on one Pixel); not yet on iPhone.
 
 The first version will let you join the forum, post, comment and vote, and open
 and verify letters. It contains no torrent client.
@@ -80,6 +80,7 @@ cannot see: a DNS lookup that is never followed by a connection.
 | Run on | Result |
 |---|---|
 | Pixel 10 Pro, Android 17, WebView 158 (2026-12-17) | Held against all 22: 20 in one run, the image and CSS attacks in a second, once the battery sent them over https |
+| Pixel 10 Pro, Android 17, WebView 159 (2026-12-25) | Held against all 22 in one run, with the letter allowed to reach its own address so that it can load its attachments |
 | iPhone | Not yet run |
 
 On that phone, WebRTC from a blank frame was stopped by one layer only, the

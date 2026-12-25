@@ -34,8 +34,8 @@ enum class Layer(val id: String, val feature: String?) {
     /** WebSettings.blockNetworkLoads. Covers WebSocket only from WebView 160;
      *  before that, four other layers each stop one. */
     BLOCK_LOADS("block-loads", null),
-    /** The Connection-Allowlist response header, empty. The layer that is meant
-     *  to stop WebRTC. WebView 152 and later; there is no feature flag to ask. */
+    /** The Connection-Allowlist response header, naming only the letter's own
+     *  address. The layer that is meant to stop WebRTC. WebView 152 and later; there is no feature flag to ask. */
     ALLOWLIST("allowlist", null),
     /** A proxy where nothing listens. App-wide, not per WebView. */
     PROXY("dead-proxy", WebViewFeature.PROXY_OVERRIDE),
@@ -172,7 +172,11 @@ class LetterContainer(
         put("X-Content-Type-Options", "nosniff")
         put("Referrer-Policy", "no-referrer")
         if (Layer.CSP in layers) put("Content-Security-Policy", csp())
-        if (Layer.ALLOWLIST in layers) put("Connection-Allowlist", "()")
+        // The letter's own address is the one exception, or it could not load the
+        // files it brought: with an empty list even a request this class answers
+        // itself is refused (ERR_NETWORK_ACCESS_REVOKED). Nothing answers at that
+        // address but shouldInterceptRequest.
+        if (Layer.ALLOWLIST in layers) put("Connection-Allowlist", "(response-origin)")
     }
 
     /** The desktop policy (src/main/protocol.ts), with this letter's origin for thing: */
