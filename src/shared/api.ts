@@ -5,6 +5,31 @@ import type { RelayStatus } from '@souspli/shell/nostr/index.js'
 
 type Out = Promise<Record<string, unknown>>
 
+/** A letter in the list. The title and type are what the letter says of itself. */
+export interface LetterRow {
+  envelopeHash: string
+  title: string | null
+  type: string
+  authorScheme: string
+  authorKey: string
+  /** Your own name for whoever signed it, if you gave one. */
+  petname: string | null
+  /** Written so that only its readers can open it. */
+  sealed: boolean
+  received: number
+  read: boolean
+}
+
+/** An admitted letter, taken apart for the container to show. */
+export interface LetterOpen {
+  header: LetterRow
+  /** The letter's program. Untrusted: it runs only in the container. */
+  html: Uint8Array
+  /** What the program is given to draw from. */
+  args: { type: string; args: unknown; attachments: { name: string; mime: string; size: number }[]; mode: 'view' }
+  attachments: { name: string; mime: string; bytes: Uint8Array }[]
+}
+
 export interface CoreApi {
   /** Open the library as this identity. Everything below needs it. */
   boot(secretHex: string): Promise<{ address: string }>
@@ -33,7 +58,14 @@ export interface CoreApi {
   /** Whether posts with offensive words are folded. They are never posted from here. */
   wordFilter(): Promise<boolean>
   setWordFilter(on: boolean): Promise<void>
+  /** The letters on this phone that are not part of the forum, newest first. */
+  letters(): Promise<LetterRow[]>
+  /** Check a letter from a file and keep it. `envelopeHash` when it was let in. */
+  letterAdd(raw: Uint8Array): Out
+  letterOpen(envelopeHash: string): Promise<LetterOpen | { error: string }>
   relays(): Promise<RelayStatus[]>
+  /** Every host this app itself has reason to reach: its relays. */
+  relayHosts(): Promise<string[]>
   /** The app is in front again after being away: sockets may be dead. */
   reconnect(): Promise<void>
 }

@@ -10,6 +10,10 @@ android {
         versionCode 1
         versionName "spike"
     }
+    // The container the app ships, not a copy of it.
+    sourceSets {
+        main.kotlin.srcDirs += '../../../android/app/src/main/kotlin/org/souspli/container'
+    }
 }
 
 dependencies {

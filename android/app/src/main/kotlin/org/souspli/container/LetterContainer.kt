@@ -1,4 +1,4 @@
-package org.souspli.spike
+package org.souspli.container
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -34,8 +34,8 @@ enum class Layer(val id: String, val feature: String?) {
     /** WebSettings.blockNetworkLoads. Covers WebSocket only from WebView 160;
      *  before that, four other layers each stop one. */
     BLOCK_LOADS("block-loads", null),
-    /** The Connection-Allowlist response header, empty. The layer that is meant
-     *  to stop WebRTC. WebView 152 and later; there is no feature flag to ask. */
+    /** The Connection-Allowlist response header, naming only the letter's own
+     *  address. The layer that is meant to stop WebRTC. WebView 152 and later; there is no feature flag to ask. */
     ALLOWLIST("allowlist", null),
     /** A proxy where nothing listens. App-wide, not per WebView. */
     PROXY("dead-proxy", WebViewFeature.PROXY_OVERRIDE),
@@ -62,9 +62,15 @@ enum class Layer(val id: String, val feature: String?) {
     }
 }
 
+/** A file that travelled with a letter. The type is the author's claim. */
+class Attachment(val mime: String, val bytes: ByteArray)
+
 /**
  * Runs one letter's program: untrusted HTML and JavaScript, with no network and
  * no authority. The phone counterpart of src/main/cage.ts in the desktop app.
+ *
+ * The app (LetterViewPlugin) and the battery (spikes/android-container) both
+ * use this file, so what is attacked is what ships.
  *
  * Each letter gets an origin nobody else has and a profile nobody else uses.
  * `.invalid` never resolves, so even a request that escaped every layer would
@@ -73,11 +79,14 @@ enum class Layer(val id: String, val feature: String?) {
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 class LetterContainer(
     context: Context,
-    private val html: String,
-    private val args: JSONObject,
+    private val html: ByteArray,
+    /** What getArgs() returns, as JavaScript source for one expression. */
+    private val argsScript: String,
+    private val attachments: Map<String, Attachment>,
     private val layers: Set<Layer>,
     private val onEmit: (channel: String, data: Any?) -> Unit,
-    private val onLoaded: () -> Unit
+    private val onLoaded: () -> Unit,
+    private val onGone: () -> Unit = {}
 ) {
     private val host = "${UUID.randomUUID()}.letter.invalid"
     private val origin = "https://$host"
@@ -135,9 +144,7 @@ class LetterContainer(
     private fun startScript(): String {
         // JSON inside a script: U+2028/9 are the only characters JSON allows and
         // older JavaScript does not. This is never parsed as HTML.
-        val json = JSONObject.quote(args.toString())
-        val names = JSONArray()
-        args.optJSONArray("attachments")?.let { for (i in 0 until it.length()) names.put(it.getJSONObject(i).getString("name")) }
+        val names = JSONArray(attachments.keys)
         val remove = if (Layer.REMOVE_APIS in layers) REMOVED_APIS.joinToString(",") { "'$it'" } else ""
         return """
             (() => {
@@ -145,13 +152,13 @@ class LetterContainer(
               delete window.$PORT;
               for (const name of [$remove]) { try { delete window[name]; } catch {} }
               if (window !== window.top || !port) return;
-              const parse = JSON.parse, stringify = JSON.stringify;
+              const stringify = JSON.stringify;
               const post = port.postMessage.bind(port);
-              const args = $json;
+              const args = () => ($argsScript);
               const names = new Set($names);
               const has = names.has.bind(names), enc = encodeURIComponent;
               const bridge = Object.freeze({
-                getArgs() { return parse(args); },
+                getArgs() { return args(); },
                 getBlob(name) { return has(name) ? '$origin/att/' + enc(name) : null; },
                 viewerInfo() { return { locale: navigator.language, colorScheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }; },
                 emit(channel, data) { post(stringify({ channel: String(channel), data: data === undefined ? null : data })); }
@@ -165,7 +172,11 @@ class LetterContainer(
         put("X-Content-Type-Options", "nosniff")
         put("Referrer-Policy", "no-referrer")
         if (Layer.CSP in layers) put("Content-Security-Policy", csp())
-        if (Layer.ALLOWLIST in layers) put("Connection-Allowlist", "()")
+        // The letter's own address is the one exception, or it could not load the
+        // files it brought: with an empty list even a request this class answers
+        // itself is refused (ERR_NETWORK_ACCESS_REVOKED). Nothing answers at that
+        // address but shouldInterceptRequest.
+        if (Layer.ALLOWLIST in layers) put("Connection-Allowlist", "(response-origin)")
     }
 
     /** The desktop policy (src/main/protocol.ts), with this letter's origin for thing: */
@@ -186,11 +197,23 @@ class LetterContainer(
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val url = request.url
             if (url.scheme == "https" && url.host == host && url.path == "/index.html") {
-                return WebResourceResponse("text/html", "utf-8", 200, "OK", headers(), ByteArrayInputStream(html.toByteArray()))
+                return WebResourceResponse("text/html", "utf-8", 200, "OK", headers(), ByteArrayInputStream(html))
             }
+            if (url.scheme == "https" && url.host == host) attachmentAt(url)?.let { return it }
             if (Layer.INTERCEPT !in layers) return null
             events += "blocked-request: $url"
             return WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers(), ByteArrayInputStream(ByteArray(0)))
+        }
+
+        /** A file the letter brought, at the address getBlob() gave for it. */
+        private fun attachmentAt(url: Uri): WebResourceResponse? {
+            val segments = url.pathSegments
+            if (segments.size != 2 || segments[0] != "att") return null
+            val found = attachments[segments[1]] ?: return null
+            // An attachment is data to the letter, never a page or a script of
+            // its own: the type it claims is only believed when it is harmless.
+            val mime = if (SAFE_MIME.matches(found.mime)) found.mime else "application/octet-stream"
+            return WebResourceResponse(mime, null, 200, "OK", headers(), ByteArrayInputStream(found.bytes))
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -206,6 +229,7 @@ class LetterContainer(
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             events += "renderer-gone: crashed=${detail.didCrash()}"
+            onGone()
             return true // only this letter dies, not the app
         }
     }
@@ -231,6 +255,7 @@ class LetterContainer(
         private const val PORT = "__letterPort"
         private const val PROFILE_PREFIX = "letter-"
         private const val MAX_EMIT_CHARS = 256 * 1024
+        private val SAFE_MIME = Regex("^(image/(png|jpeg|gif|webp|avif)|audio/[a-z0-9.+-]+|video/[a-z0-9.+-]+|font/[a-z0-9.+-]+|application/pdf|text/plain)$")
         private val REMOVED_APIS = listOf(
             "RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCIceTransport",
             "WebTransport", "WebSocket", "WebSocketStream", "EventSource", "XMLHttpRequest", "fetch"
@@ -243,12 +268,14 @@ class LetterContainer(
             return store.allProfileNames.filter { it.startsWith(PROFILE_PREFIX) }.count { store.deleteProfile(it) }
         }
 
-        /** App-wide, so it also covers every other WebView the app has. */
-        fun setDeadProxy(on: Boolean, context: Context, then: () -> Unit) {
+        /** App-wide, so it also covers every other WebView the app has. `except`
+         *  are the hosts the app itself must still reach: its relays. */
+        fun setDeadProxy(on: Boolean, context: Context, except: List<String> = emptyList(), then: () -> Unit) {
             val controller = ProxyController.getInstance()
             if (!on) return controller.clearProxyOverride(context.mainExecutor, then)
-            val dead = ProxyConfig.Builder().addProxyRule("127.0.0.1:1").removeImplicitRules().build()
-            controller.setProxyOverride(dead, context.mainExecutor, then)
+            val dead = ProxyConfig.Builder().addProxyRule("127.0.0.1:1").removeImplicitRules()
+            for (host in except) dead.addBypassRule(host)
+            controller.setProxyOverride(dead.build(), context.mainExecutor, then)
         }
     }
 }

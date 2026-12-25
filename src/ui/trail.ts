@@ -1,6 +1,6 @@
 import type { ForumRoute } from '@souspli/shell/chrome/forum.js'
 
-export type Place = { tab: 'you' } | { tab: 'forum'; route: ForumRoute }
+export type Place = { tab: 'you' } | { tab: 'letters'; open?: string } | { tab: 'forum'; route: ForumRoute }
 
 export const HOME: Place = { tab: 'forum', route: { page: 'top' } }
 
@@ -10,7 +10,8 @@ const same = (a: Place, b: Place): boolean => JSON.stringify(a) === JSON.stringi
  *
  *  Not a history of every screen: a list, the You tab and the front page are
  *  places of their own, one step from the front page however you got there.
- *  Only a post and the submit form lie on top of where they were opened from. */
+ *  Only a post, the submit form and an open letter lie on top of where they
+ *  were opened from. */
 export class Trail {
   private places: Place[] = [HOME]
 
@@ -20,7 +21,7 @@ export class Trail {
 
   go(next: Place): void {
     if (same(next, this.here)) return
-    const onTop = next.tab === 'forum' && (next.route.page === 'item' || next.route.page === 'submit')
+    const onTop = (next.tab === 'forum' && (next.route.page === 'item' || next.route.page === 'submit')) || (next.tab === 'letters' && next.open !== undefined)
     if (onTop) this.places.push(next)
     else this.places = same(next, HOME) ? [HOME] : [HOME, next]
   }

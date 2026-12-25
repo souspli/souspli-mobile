@@ -11,6 +11,7 @@ import { closeSheet } from './sheet.js'
 import { HOME, Trail, type Place } from './trail.js'
 import { termsAgreed } from './terms.js'
 import { createYouPage } from './you.js'
+import { createLettersPage, guardNetwork } from './letters.js'
 
 declare global {
   interface Window {
@@ -92,6 +93,17 @@ async function main(): Promise<void> {
     fullKey: (k) => toChecksumAddress(k)
   })
   const you = createYouPage(core, address)
+  const letters = createLettersPage(core, { open: (h) => go({ tab: 'letters', open: h }), back: () => void back() })
+  // Before any letter is opened, and again when a relay is added.
+  let guardedFor = ''
+  const guard = (): void =>
+    void core.relayHosts().then((hosts) => {
+      const key = hosts.sort().join(' ')
+      if (key === guardedFor) return
+      guardedFor = key
+      guardNetwork(hosts)
+    })
+  guard()
   const offline = el('div', 'offline', 'Not connected. You are seeing what this phone already has.')
   offline.hidden = true
 
@@ -106,17 +118,20 @@ async function main(): Promise<void> {
   }
   const buttons = {
     forum: tab('Forum', 'forum', () => go(HOME)),
+    letters: tab('Letters', 'letters', () => go({ tab: 'letters' })),
     you: tab('You', 'you', () => go({ tab: 'you' }))
   }
 
   async function show(p: Place): Promise<void> {
     for (const [name, b] of Object.entries(buttons)) b.setAttribute('aria-current', String(name === p.tab))
     you.root.hidden = p.tab !== 'you'
+    letters.root.hidden = p.tab !== 'letters'
     you.conceal()
-    if (p.tab === 'you') {
-      forum.close()
-      await you.show()
-    } else await forum.open(p.route)
+    if (p.tab !== 'letters') letters.close()
+    if (p.tab !== 'forum') forum.close()
+    if (p.tab === 'you') await you.show()
+    else if (p.tab === 'letters') await (p.open ? letters.letter(p.open) : letters.list())
+    else await forum.open(p.route)
   }
   const go = (p: Place): void => {
     trail.go(p)
@@ -130,10 +145,14 @@ async function main(): Promise<void> {
   }
   window.souspliBack = back
 
-  app.replaceChildren(offline, forum.root, you.root, tabs)
-  onChanged = () => forum.refresh()
+  app.replaceChildren(offline, forum.root, letters.root, you.root, tabs)
+  onChanged = () => {
+    forum.refresh()
+    letters.refresh()
+  }
   onRelays = (list) => {
     you.relays(list)
+    guard()
     offline.hidden = list.length === 0 || list.some((r) => r.state !== 'closed' && r.state !== 'failed')
   }
 
