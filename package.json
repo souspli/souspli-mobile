@@ -21,6 +21,7 @@
     "release:android": "node scripts/release-android.mjs"
   },
   "dependencies": {
+    "@aztec-foundation/bb.js": "6.0.0",
     "@capacitor/core": "9.2.0",
     "@noble/ciphers": "2.2.0",
     "@noble/curves": "2.2.0",

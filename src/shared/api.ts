@@ -34,7 +34,16 @@ export interface LetterOpen {
   replyTo: { envelopeHash: string; held: boolean; title: string | null; type: string | null } | null
   /** How many letters on this phone say they reply to this one. */
   replies: number
+  /** Whether the letter's type carries something this app can vouch for:
+   *  'checkable' — ask letterCredential; 'not-here' — it does, but only the
+   *  desktop app can check it so far; null — it carries nothing of the kind. */
+  credential: 'checkable' | 'not-here' | null
 }
+
+/** What this phone concluded about the passport proof a letter carries. */
+export type LetterCredential =
+  | { status: 'verified'; proof: { minAge?: number; nationalityIn?: string[]; scope: string; provedAt: number; anchor: string } }
+  | { status: 'invalid' | 'unverifiable'; reason: string }
 
 export interface CoreApi {
   /** Open the library as this identity. Everything below needs it. */
@@ -71,6 +80,9 @@ export interface CoreApi {
   letterOpen(envelopeHash: string): Promise<LetterOpen | { error: string }>
   /** The letters on this phone that say they reply to this one, newest first.
    *  The list does not show them: a reply is kept under what it replies to. */
+  /** Checks the proof a letter carries, which takes a few seconds the first
+   *  time. Null when the letter carries none. */
+  letterCredential(envelopeHash: string): Promise<LetterCredential | null>
   letterReplies(envelopeHash: string): Promise<LetterRow[]>
   relays(): Promise<RelayStatus[]>
   /** Every host this app itself has reason to reach: its relays. */

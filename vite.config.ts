@@ -10,6 +10,9 @@ const shared = fileURLToPath(new URL('./vendor/souspli/src', import.meta.url))
 // VITE_TEST_RELAY=ws://127.0.0.1:4202 pnpm sync (see scripts/test-relay.mjs).
 const testRelay = process.env.VITE_TEST_RELAY
 if (testRelay && !/^ws:\/\/127\.0\.0\.1:\d+$/.test(testRelay)) throw new Error('VITE_TEST_RELAY is for a relay on 127.0.0.1')
+// Test builds only: passport proofs from made-up states (src/worker/credentials.ts).
+const testRoot = process.env.VITE_TEST_PASSPORT_ROOT
+if (testRoot && !/^0x[0-9a-f]{64}(,0x[0-9a-f]{64})*$/.test(testRoot)) throw new Error('VITE_TEST_PASSPORT_ROOT is registry roots: 0x and 64 hex, comma separated')
 
 export default defineConfig({
   plugins: [

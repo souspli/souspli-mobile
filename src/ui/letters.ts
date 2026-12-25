@@ -1,6 +1,7 @@
 import { shortAddress, toChecksumAddress } from '@souspli/shell/address.js'
 import { letterView, type Place } from '../platform/letter-view.js'
 import type { CoreApi, LetterRow } from '../shared/api.js'
+import { credentialWords } from '../shared/credential-words.js'
 import { argsJson, base64 } from '../shared/args-json.js'
 import { button, el, notify } from './dom.js'
 
@@ -149,6 +150,24 @@ export function createLettersPage(
       el('p', 'dim', `Signed by ${h.petname ? `${h.petname}, ` : ''}${toChecksumAddress(h.authorKey)}. The signature was checked on this phone.`),
       el('p', 'dim', `It calls itself a ${h.type}.${h.sealed ? ' Sealed: only the people it was written to can read it.' : ''}`)
     )
+    if (opened.credential === 'not-here') {
+      facts.append(el('p', 'dim', 'It carries an identity document. This phone cannot check one yet; Souspli on a computer can.'))
+    } else if (opened.credential === 'checkable') {
+      const line = el('p', 'dim letter-credential', 'Checking the proof it carries…')
+      line.dataset.testid = 'letter-credential'
+      facts.append(line)
+      void core.letterCredential(envelopeHash).then(
+        (verdict) => {
+          if (mine !== turn || !verdict) return
+          line.textContent = credentialWords(verdict)
+          line.dataset.status = verdict.status
+        },
+        (e) => {
+          console.warn('letter credential', String(e))
+          if (mine === turn) line.textContent = 'The proof it carries could not be checked just now.'
+        }
+      )
+    }
     const to = opened.replyTo
     if (to) {
       // What it replies to is the letter's word. Whether that letter is here is ours.

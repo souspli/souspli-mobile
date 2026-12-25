@@ -4,7 +4,7 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import { secp256k1 } from '@noble/curves/secp256k1.js'
 import { createCore, HEX64, type Core } from '@souspli/core/index.js'
-import { fromHex, toHex } from '@souspli/format/index.js'
+import { cborToJs, fromHex, toHex } from '@souspli/format/index.js'
 import { mnemonicToAccounts, validatePrivkeyHex, ethAddressHex } from '@souspli/shell/keyring/hd.js'
 import { Identity } from '@souspli/shell/keyring/identity.js'
 import { Library } from '@souspli/shell/library/index.js'
@@ -13,11 +13,15 @@ import { NostrService, type RelayStatus } from '@souspli/shell/nostr/index.js'
 import { SUGGESTED_RELAY, welcomeForumBundle } from '@souspli/shell/welcome/community.js'
 import type { Call, CoreApi, FromWorker } from '../shared/api.js'
 import { Admission } from './admission.js'
+import { Credentials, testRoots } from './credentials.js'
 import { letterOpen, letterRow } from './letters.js'
 import { blobTable, memoryStore, sqlDb } from './sqlite.js'
 import { REPORT_READERS } from '../shared/report-readers.js'
 
 const tell = (m: FromWorker): void => self.postMessage(m)
+
+/** Test builds only: the registry of a made-up state (vite.config.ts). */
+const credentials = new Credentials(testRoots(import.meta.env.VITE_TEST_PASSPORT_ROOT))
 
 /** Many letters arriving together are one change to what is on screen. */
 let changeDue = false
@@ -67,14 +71,15 @@ async function boot(secretHex: string): Promise<{ address: string }> {
     library.store(result, Date.now())
     return true
   }
+  credentials.store = { get: (h) => library.credentialVerdict(h), put: (h, v) => library.setCredentialVerdict(h, v, Date.now()) }
   core = createCore({
     library,
     seedStore: storage.seedStore,
     keyring,
     admission,
     nostr,
-    // Passport proofs cannot be checked here yet, so no verdict is claimed.
-    credentials: { covers: () => false, known: () => null, check: async () => null },
+    // Proofs about a passport are checked here. A passport letter itself is not yet.
+    credentials,
     community: {
       // Replaced in test builds only (vite.config.ts).
       relay: () => import.meta.env.VITE_TEST_RELAY || SUGGESTED_RELAY,
@@ -170,9 +175,16 @@ const api: CoreApi = {
     if (row.sealed && !(await reopen(envelopeHash))) return { error: 'This letter is sealed, and this identity cannot open it.' }
     const stored = library.load(envelopeHash)
     if (!stored) return { error: 'Part of this letter is missing from this phone.' }
-    const opened = letterOpen(stored, (h) => library.get(h), library.countRefsTo(envelopeHash))
+    const opened = letterOpen(stored, (h) => library.get(h), library.countRefsTo(envelopeHash), (type) => credentials.covers(type))
     if (!('error' in opened)) library.markRead(envelopeHash)
     return opened
+  },
+  async letterCredential(envelopeHash) {
+    open()
+    if (typeof envelopeHash !== 'string' || !HEX64.test(envelopeHash)) return null
+    const stored = library.load(envelopeHash)
+    if (!stored) return null
+    return credentials.check(envelopeHash, { type: stored.manifest.type, args: cborToJs(stored.manifest.args), authorScheme: stored.row.authorScheme, authorKey: stored.row.authorKey })
   },
   async letterReplies(envelopeHash) {
     open()
