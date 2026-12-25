@@ -132,9 +132,17 @@ class LetterContainer(
     fun open() = view.loadUrl("$origin/index.html")
 
     fun close() {
+        closed = true
         view.stopLoading()
+        // Destroying the view is not enough: the process that drew the letter
+        // belongs to its profile and stays, one more for every letter opened.
+        // No other view uses this profile, so nothing else is in that process.
+        view.webViewRenderProcess?.terminate()
         view.destroy()
     }
+
+    /** Closed on purpose: the process going is then not news. */
+    private var closed = false
 
     /**
      * The whole surface a letter sees: four functions on a frozen object.
@@ -229,7 +237,7 @@ class LetterContainer(
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             events += "renderer-gone: crashed=${detail.didCrash()}"
-            onGone()
+            if (!closed) onGone()
             return true // only this letter dies, not the app
         }
     }
