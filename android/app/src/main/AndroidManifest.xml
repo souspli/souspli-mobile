@@ -24,9 +24,23 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- "Open with" and "Share" for a letter saved as a file. Other apps
-                 seldom know the type and say "some bytes", so that is accepted
-                 too: what is not a letter is refused when it is read. -->
+        </activity>
+
+        <!-- "Open with" and "Share" for a letter saved as a file. It shows
+             nothing and passes the file to MainActivity (OpenActivity.kt). It
+             belongs to no task of the app's: started inside the app's own, a
+             second file would only bring that task forward and never arrive.
+             Other apps seldom know the type: some say "some bytes" and some,
+             Signal among them, say nothing. Both are accepted, and what is
+             not a letter is refused when it is read. -->
+        <activity
+            android:name=".OpenActivity"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -35,12 +49,16 @@
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
             <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/x-thing" />
                 <data android:mimeType="application/octet-stream" />
             </intent-filter>
-
         </activity>
 
         <provider
