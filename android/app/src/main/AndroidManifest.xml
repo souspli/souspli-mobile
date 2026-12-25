@@ -87,4 +87,7 @@
     <!-- Asked for when someone presses Scan, to read an identity from another screen. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Reading a passport's chip to make a proof. A phone without NFC still gets the app. -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 </manifest>

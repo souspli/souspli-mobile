@@ -146,3 +146,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .letter-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .letter-stage { flex: 1; min-height: 0; overflow: auto; }
 .letter-says { padding: 16px; }
+
+/* Reading a passport (passport.ts). */
+.passport-field { display: block; margin: 12px 0; }
+.passport-field span { display: block; margin-bottom: 4px; }
+.passport-field .hn-input { width: 100%; box-sizing: border-box; }
+.passport .btn { display: block; width: 100%; margin: 12px 0 0; }
+.passport-status { min-height: 3em; margin: 12px 0 0; }
+.passport-status[data-tone='bad'] { color: var(--evm-danger); }

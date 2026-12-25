@@ -19,3 +19,16 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Reading a passport (org.souspli.passport). JMRTD and Bouncy Castle find
+# algorithms and classes by name at run time, so nothing of theirs is renamed
+# or removed.
+-keep class org.jmrtd.** { *; }
+-keep class net.sf.scuba.** { *; }
+-keep class org.bouncycastle.** { *; }
+-keep class org.ejbca.cvc.** { *; }
+-dontwarn javax.naming.**
+-dontwarn javax.smartcardio.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.jmrtd.**
+-dontwarn net.sf.scuba.**
