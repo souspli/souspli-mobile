@@ -15,7 +15,7 @@ const when = (ms: number): string => new Date(ms).toLocaleDateString(undefined, 
 export function createLettersPage(
   core: CoreApi,
   on: { open(envelopeHash: string): void; back(): void }
-): { root: HTMLElement; list(): Promise<void>; letter(envelopeHash: string): Promise<void>; close(): void; refresh(): void } {
+): { root: HTMLElement; add(raw: Uint8Array): Promise<void>; list(): Promise<void>; letter(envelopeHash: string): Promise<void>; close(): void; refresh(): void } {
   const root = el('section', 'hn-page letters')
   root.dataset.testid = 'letters-page'
   root.hidden = true
@@ -49,6 +49,17 @@ export function createLettersPage(
     void letterView?.close().catch(() => undefined)
   }
 
+  /** Bytes that say they are a letter: from a file picked here, or one another app handed over. */
+  async function add(raw: Uint8Array): Promise<void> {
+    try {
+      const r = await core.letterAdd(raw)
+      if (r.status === 'valid' && typeof r.envelopeHash === 'string') on.open(r.envelopeHash)
+      else notify(`Not opened: ${String(r.reason ?? 'it is not a letter')}`, 'danger')
+    } catch (e) {
+      notify((e as Error).message, 'danger')
+    }
+  }
+
   const file = el('input')
   file.type = 'file'
   file.hidden = true
@@ -57,14 +68,7 @@ export function createLettersPage(
     const chosen = file.files?.[0]
     file.value = ''
     if (!chosen) return
-    void chosen
-      .arrayBuffer()
-      .then((b) => core.letterAdd(new Uint8Array(b)))
-      .then((r) => {
-        if (r.status === 'valid' && typeof r.envelopeHash === 'string') on.open(r.envelopeHash)
-        else notify(`Not opened: ${String(r.reason ?? 'it is not a letter')}`, 'danger')
-      })
-      .catch((e: Error) => notify(e.message, 'danger'))
+    void chosen.arrayBuffer().then((b) => add(new Uint8Array(b)))
   })
 
   async function list(): Promise<void> {
@@ -149,7 +153,7 @@ export function createLettersPage(
     }
   }
 
-  return { root, list, letter, close, refresh: () => void (showing === 'list' && list()) }
+  return { root, add, list, letter, close, refresh: () => void (showing === 'list' && list()) }
 }
 
 /** Settled once the app's web views can reach its relays and nothing else. */

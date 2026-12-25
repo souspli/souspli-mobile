@@ -26,6 +26,50 @@
 
         </activity>
 
+        <!-- "Open with" and "Share" for a letter saved as a file. It shows
+             nothing and passes the file to MainActivity (OpenActivity.kt). It
+             belongs to no task of the app's: started inside the app's own, a
+             second file would only bring that task forward and never arrive.
+             Other apps seldom know the type: some say "some bytes" and some
+             say nothing. Both are accepted, and what is not a letter is
+             refused when it is read. -->
+        <activity
+            android:name=".OpenActivity"
+            android:label="@string/app_name"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/x-thing" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+            </intent-filter>
+            <!-- Signal calls an attachment it does not know by an empty type,
+                 which is neither "no type" nor any type that can be written
+                 here. Only "any type" matches it, so that is said for Signal's
+                 attachments alone. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="org.thoughtcrime.securesms.part" android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-thing" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
