@@ -17,6 +17,8 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import org.json.JSONArray
+import org.souspli.container.Layer
+import org.souspli.container.LetterContainer
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -113,7 +115,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         container = LetterContainer(
-            this, run.getString("html"), run.getJSONObject("args"), layers,
+            this, run.getString("html").toByteArray(), "JSON.parse(${JSONObject.quote(run.getJSONObject("args").toString())})", emptyMap(), layers,
             onEmit = { channel, data ->
                 emits.put(JSONObject().put("channel", channel).put("data", data ?: JSONObject.NULL))
                 if (channel == run.getString("channel")) main.postDelayed(finish, 300)

@@ -46,6 +46,11 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Beside the app from Google Play, not in place of it: the two are
+            // signed with different keys, and replacing one erases its identity.
+            applicationIdSuffix ".dev"
+        }
         release {
             if (keystoreFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true
@@ -58,6 +63,8 @@ dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    // What the letter container asks of the WebView (LetterContainer.kt).
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"

@@ -129,3 +129,19 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .terms li { margin: 4px 0; }
 .terms a { color: var(--brand); }
 .terms .btn { width: 100%; margin: 8px 0; }
+
+/* Letters. The stage is only a place kept free: the letter itself is drawn over
+   it by a web view of its own (LetterViewPlugin). */
+.letters .hn-body { padding-top: 12px; }
+.letters-add { display: block; width: 100%; margin-bottom: 8px; }
+.letter-row { padding: 0; }
+.letter-open { flex: 1; min-width: 0; min-height: var(--tap); display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.letter-open .hn-titleline { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unread { font-weight: 600; }
+.letter-back { border: 0; background: none; font: inherit; padding-left: 0 !important; }
+.letter-facts { padding: 8px 16px; background: var(--evm-surface-1); border-bottom: 1px solid var(--evm-border); }
+.letter-facts p { margin: 0; overflow-wrap: anywhere; }
+.letter-facts .dim { font-size: 13px; }
+.letter-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.letter-stage { flex: 1; min-height: 0; overflow: auto; }
+.letter-says { padding: 16px; }

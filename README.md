@@ -2,8 +2,8 @@
 
 The phone apps for [Souspli](https://github.com/souspli/souspli): signed letters,
 and the forum. **Early development.** The forum works on Android and on an
-iPhone; nothing is published yet. The iPhone app reaches testers through
-TestFlight.
+iPhone, and both reach testers through the stores' test channels. Opening a
+letter is being built: Android first, and not yet tried on a phone.
 
 The first version will let you join the forum, post, comment and vote, and open
 and verify letters. It contains no torrent client.

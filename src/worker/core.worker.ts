@@ -3,7 +3,7 @@
 
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import { secp256k1 } from '@noble/curves/secp256k1.js'
-import { createCore, type Core } from '@souspli/core/index.js'
+import { createCore, HEX64, type Core } from '@souspli/core/index.js'
 import { fromHex, toHex } from '@souspli/format/index.js'
 import { mnemonicToAccounts, validatePrivkeyHex, ethAddressHex } from '@souspli/shell/keyring/hd.js'
 import { Identity } from '@souspli/shell/keyring/identity.js'
@@ -13,6 +13,7 @@ import { NostrService, type RelayStatus } from '@souspli/shell/nostr/index.js'
 import { SUGGESTED_RELAY, welcomeForumBundle } from '@souspli/shell/welcome/community.js'
 import type { Call, CoreApi, FromWorker } from '../shared/api.js'
 import { Admission } from './admission.js'
+import { letterOpen, letterRow } from './letters.js'
 import { blobTable, memoryStore, sqlDb } from './sqlite.js'
 import { REPORT_READERS } from '../shared/report-readers.js'
 
@@ -31,6 +32,8 @@ function changed(): void {
 
 let core: Core | null = null
 let library: Library
+/** A sealed letter is opened again from the bytes it arrived as. */
+let reopen: (envelopeHash: string) => Promise<boolean>
 const nostr = new NostrService()
 nostr.setMaxBundleBytes(MAX_INLINE_BUNDLE)
 
@@ -52,6 +55,18 @@ async function boot(secretHex: string): Promise<{ address: string }> {
   const storage = await openStorage()
   library = storage.library
   const admission = new Admission()
+  // What a sealed letter says is kept in memory only, so after a restart it is
+  // read again from what arrived. As reopenSealed in the desktop app.
+  reopen = async (envelopeHash) => {
+    if (library.sealedOpen(envelopeHash)) return true
+    const tarHash = library.sealedTarHash(envelopeHash)
+    const tar = tarHash ? storage.seedStore.readAll(tarHash) : null
+    if (!tar) return false
+    const result = await admission.admit(tar, keyring.unsealer)
+    if (result.status !== 'valid' || !result.sealed || toHex(result.envelopeHash) !== envelopeHash) return false
+    library.store(result, Date.now())
+    return true
+  }
   core = createCore({
     library,
     seedStore: storage.seedStore,
@@ -133,7 +148,46 @@ const api: CoreApi = {
   blockList: async () => open().blockList() as Awaited<ReturnType<CoreApi['blockList']>>,
   wordFilter: async () => open().wordFilter(),
   setWordFilter: async (on) => open().setWordFilter(on),
+  async letters() {
+    const core = open()
+    const forum = core.forumState().joined
+    // The forum has its own page: its posts, comments and votes are not listed twice.
+    const inForum = new Set(typeof forum === 'string' ? [forum, ...library.feed({ inGroup: forum, limit: 100_000 }).map((r) => r.envelopeHash)] : [])
+    return library
+      .feed({ rollUp: true, limit: 500 })
+      .filter((r) => !inForum.has(r.envelopeHash))
+      .map(letterRow)
+  },
+  async letterAdd(raw) {
+    if (!(raw instanceof Uint8Array)) return { status: 'invalid', reason: 'not a file' }
+    return open().ingestBytes(raw)
+  },
+  async letterOpen(envelopeHash) {
+    open()
+    if (typeof envelopeHash !== 'string' || !HEX64.test(envelopeHash)) return { error: 'No such letter.' }
+    const row = library.get(envelopeHash)
+    if (!row) return { error: 'That letter is not on this phone.' }
+    if (row.sealed && !(await reopen(envelopeHash))) return { error: 'This letter is sealed, and this identity cannot open it.' }
+    const stored = library.load(envelopeHash)
+    if (!stored) return { error: 'Part of this letter is missing from this phone.' }
+    const opened = letterOpen(stored)
+    if (!('error' in opened)) library.markRead(envelopeHash)
+    return opened
+  },
   relays: async (): Promise<RelayStatus[]> => nostr.status(),
+  async relayHosts() {
+    open()
+    const urls = [import.meta.env.VITE_TEST_RELAY || SUGGESTED_RELAY, ...library.relays()]
+    const hosts = new Set<string>()
+    for (const url of urls) {
+      try {
+        hosts.add(new URL(url).hostname)
+      } catch {
+        // Not an address: nothing connects to it either.
+      }
+    }
+    return [...hosts]
+  },
   async reconnect() {
     // A socket that slept can look open and be dead. Ask again from the cursor.
     const { resumeRelays } = open()
