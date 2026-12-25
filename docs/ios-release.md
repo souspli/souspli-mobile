@@ -4,8 +4,8 @@ The workflow **iOS to TestFlight** builds the app on a GitHub Mac, signs it and
 uploads it. Nobody needs a Mac of their own, and the build uses whatever Xcode
 GitHub's Macs carry.
 
-**Not yet run.** It was written without the settings below, so the first run is
-the test.
+First run on 2026-12-24 with Xcode 26.6: it sent 0.1.0 (202612241738) to
+TestFlight.
 
 ## Set up once
 
@@ -46,3 +46,9 @@ No certificate or provisioning profile is kept in the repository or in secrets.
 Xcode uses the key to have Apple make and hold the distribution certificate
 ("cloud-managed"). Revoking the key in App Store Connect ends the workflow's
 access.
+
+Each run also has Apple make a development certificate, named "Created via
+API", to build the archive with. They are listed at developer.apple.com →
+Certificates, and an account can hold only so many. If a run fails saying the
+limit is reached, revoke the old ones named that way there. Leave the Developer
+ID Application certificate alone: the desktop app is signed with it.
