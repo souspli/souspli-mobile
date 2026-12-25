@@ -4,6 +4,7 @@ import { createForumPage } from '@souspli/shell/chrome/forum.js'
 import { shortAddress, toChecksumAddress } from '@souspli/shell/address.js'
 import type { RelayStatus } from '@souspli/shell/nostr/index.js'
 import { identityStore } from '../platform/identity.js'
+import { onIncoming } from '../platform/incoming.js'
 import { startCore } from './core.js'
 import { button, el, notify } from './dom.js'
 import { showMore } from './more.js'
@@ -165,6 +166,15 @@ async function main(): Promise<void> {
     } else if (Date.now() - hiddenAt > 20_000) void core.reconnect()
   })
   await show(trail.here)
+  // Only now: a file handed over waits until there is a page to show it on,
+  // and until the terms have been agreed to.
+  onIncoming(
+    (raw) => {
+      closeSheet()
+      void letters.add(raw)
+    },
+    (why) => notify(`Not opened: ${why}`, 'danger')
+  )
 }
 
 main().catch((e) => stopped('Souspli could not start', String((e as Error)?.message ?? e)))
