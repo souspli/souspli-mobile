@@ -17,6 +17,11 @@ if (process.env.VITE_TEST_RELAY) {
   console.error('VITE_TEST_RELAY is set: a release uses the real relay. Unset it and run this again.')
   process.exit(1)
 }
+// Nor one that takes a made-up state's passports for real ones.
+if (process.env.VITE_TEST_PASSPORT_ROOT) {
+  console.error('VITE_TEST_PASSPORT_ROOT is set: a release trusts real states only. Unset it and run this again.')
+  process.exit(1)
+}
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: 'inherit' })
 run('pnpm', ['sync'])
 run('./gradlew', ['--no-daemon', 'bundleRelease', `-PversionCode=${code}`], 'android')

@@ -6,6 +6,9 @@ import type { LetterOpen, LetterRow } from '../shared/api.js'
  *  to the native side in one piece. */
 export const MAX_OPEN_BYTES = 16 * 1024 * 1024
 
+/** Letters that carry an identity document itself. Checking one is the desktop app's so far. */
+const DOCUMENT_TYPES: ReadonlySet<string> = new Set(['passport', 'driving-licence'])
+
 export const letterRow = (r: ThingRow): LetterRow => ({
   envelopeHash: r.envelopeHash,
   title: r.title ?? null,
@@ -21,7 +24,12 @@ export const letterRow = (r: ThingRow): LetterRow => ({
 /** What the container needs to show an admitted letter: never the envelope.
  *  `find` looks a letter up in the library, to say whether the one this
  *  replies to is here; `replies` is how many here say they reply to this. */
-export function letterOpen(stored: StoredThing, find: (envelopeHash: string) => ThingRow | null, replies = 0): LetterOpen | { error: string } {
+export function letterOpen(
+  stored: StoredThing,
+  find: (envelopeHash: string) => ThingRow | null,
+  replies = 0,
+  checkable: (type: string) => boolean = () => false
+): LetterOpen | { error: string } {
   const attachments: LetterOpen['attachments'] = []
   let total = stored.program.length
   for (const [name, att] of stored.manifest.att) {
@@ -36,6 +44,7 @@ export function letterOpen(stored: StoredThing, find: (envelopeHash: string) => 
   return {
     replyTo: claimed ? { envelopeHash: claimed, held: parent !== null, title: parent?.title ?? null, type: parent?.type ?? null } : null,
     replies,
+    credential: checkable(stored.manifest.type) ? 'checkable' : DOCUMENT_TYPES.has(stored.manifest.type) ? 'not-here' : null,
     header: letterRow(stored.row),
     html: stored.program,
     args: {

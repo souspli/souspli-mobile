@@ -9,3 +9,6 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # A native speedup for a package the proof verifier uses. Declined, as on the
+  # desktop: the verifier is WebAssembly and this app runs no Node.
+  msgpackr-extract: false

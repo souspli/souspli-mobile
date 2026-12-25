@@ -60,6 +60,20 @@ adb reverse tcp:<port> tcp:<port>                # lets the phone reach it
 
 Only debug builds may use such an address.
 
+## Passport proofs
+
+A letter can carry a proof about its signer's passport: that they hold a valid one, and optionally an age or a nationality, with no name attached. The phone checks these with the desktop app's own verifier (`vendor/souspli/src/shell/credential/proof.ts`) and the same pinned keys, in a worker that is started for one letter and ended after it (`src/worker/credential.worker.ts`). An open letter says what was proved, or why the proof failed. Verdicts are kept, so each proof is checked once.
+
+Not here yet: making a proof on the phone, reading a passport, and checking a letter that carries the passport itself.
+
+The app accepts passports of the states the desktop app does. To try it with the made-up passports in `vendor/souspli/test/passport-fixtures`, build with their registry root, which the app then names "TEST REGISTRY (not real states)":
+
+```sh
+VITE_TEST_PASSPORT_ROOT=0x2f401ce84ccc4baaac6e2ec29585e31c95867e7da21ce6bbb33361379fefede1 pnpm sync
+```
+
+`pnpm release:android` refuses to run with this set.
+
 ## The container spike
 
 Can a phone's webview run a stranger's program with no way out to the network?
