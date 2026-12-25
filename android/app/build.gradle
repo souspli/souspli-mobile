@@ -45,6 +45,13 @@ android {
             }
         }
     }
+    packaging {
+        resources {
+            // From the Bouncy Castle and JMRTD jars: signature files, classes for
+            // other Java versions, and a provider list (the reader names its own).
+            excludes += ['/META-INF/*.SF', '/META-INF/*.RSA', '/META-INF/*.DSA', '/META-INF/LICENSE.md', '/META-INF/versions/**', '/META-INF/services/java.security.Provider']
+        }
+    }
     buildTypes {
         debug {
             // Beside the app from Google Play, not in place of it: the two are
@@ -67,6 +74,11 @@ dependencies {
     implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
+    // Reading a passport's chip (org.souspli.passport). JMRTD and scuba are LGPL
+    // libraries, used as they are published; Bouncy Castle is what they compute with.
+    implementation "org.jmrtd:jmrtd:0.8.10"
+    implementation "net.sf.scuba:scuba-sc-android:0.1.0"
+    implementation "org.bouncycastle:bcprov-jdk18on:1.87"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

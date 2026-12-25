@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DevicePlugin.class);
         registerPlugin(LetterViewPlugin.class);
         registerPlugin(IncomingPlugin.class);
+        registerPlugin(PassportPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // The page knows where Back goes (src/ui/trail.ts). When it has nowhere,

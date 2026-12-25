@@ -5,6 +5,7 @@ import { device } from '../platform/device.js'
 import { identityStore } from '../platform/identity.js'
 import type { CoreApi } from '../shared/api.js'
 import { button, el, notify } from './dom.js'
+import { passportForm } from './passport.js'
 import { scanIdentity } from './scan.js'
 
 /** An address on one line, at whatever size that takes. */
@@ -205,6 +206,18 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
     return box
   }
 
+  function tryReader(): HTMLElement {
+    const box = el('div')
+    const result = el('p', 'dim')
+    result.dataset.testid = 'passport-result'
+    const form = passportForm((r) => {
+      result.textContent = `Read ${r.sod.length} bytes of signed hashes and ${r.dg1.length} bytes of the data page. Nothing was kept.`
+    })
+    concealers.push(form.stop)
+    box.append(form.root, result)
+    return box
+  }
+
   root.append(
     section('Your name', name),
     section('Your identity', addressLine(address), copyButton('Copy address', toChecksumAddress(address), false), backup()),
@@ -214,6 +227,9 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
       filterChoice(),
       el('p', 'dim', 'Slurs, explicit sexual words and threats, from a short English list. You can still open what is folded. This app does not post them, whatever you choose here.')
     ),
+    // Test builds only, until joining a forum by proof uses the reader: shows
+    // that this phone can read a passport, and says only how much was read.
+    ...(import.meta.env.VITE_TEST_PASSPORT_ROOT ? [section('Passport reader (test build)', tryReader())] : []),
     section('Blocked', blocked),
     section('Relays', relays)
   )

@@ -64,7 +64,13 @@ Only debug builds may use such an address.
 
 A letter can carry a proof about its signer's passport: that they hold a valid one, and optionally an age or a nationality, with no name attached. The phone checks these with the desktop app's own verifier (`vendor/souspli/src/shell/credential/proof.ts`) and the same pinned keys, in a worker that is started for one letter and ended after it (`src/worker/credential.worker.ts`). An open letter says what was proved, or why the proof failed. Verdicts are kept, so each proof is checked once.
 
-Not here yet: making a proof on the phone, reading a passport, and checking a letter that carries the passport itself.
+Not here yet: making a proof on the phone, and checking a letter that carries the passport itself.
+
+### Reading a passport (Android)
+
+`PassportPlugin.kt` reads a passport's chip over NFC, with the reader from the [NFC ID tools](https://github.com/souspli/nfcid) cut down to what a proof needs: the signed list of hashes (EF.SOD) and the data page (DG1). No photo and no other file is read. The chip is unlocked with the document number and two dates the person types; those and the reading go to the page that asked, are written nowhere, and appear in no log. Nothing uses the reading yet: a test build (one made with `VITE_TEST_PASSPORT_ROOT`) has a "Passport reader" section under You that reads and reports only how many bytes came back.
+
+It uses [JMRTD](https://jmrtd.org) and scuba, which are LGPL libraries, unmodified from Maven Central, with Bouncy Castle.
 
 The app accepts passports of the states the desktop app does. To try it with the made-up passports in `vendor/souspli/test/passport-fixtures`, build with their registry root, which the app then names "TEST REGISTRY (not real states)":
 
