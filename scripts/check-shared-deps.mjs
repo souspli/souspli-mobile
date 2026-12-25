@@ -15,7 +15,7 @@ function direct(lock) {
   return out
 }
 
-const SHARED = ['@aztec-foundation/bb.js', '@noble/ciphers', '@noble/curves', '@noble/hashes', '@scure/bip32', '@scure/bip39', 'qr', 'zod']
+const SHARED = ['@aztec-foundation/bb.js', '@noir-lang/noir_js', '@zkpassport/utils', '@noble/ciphers', '@noble/curves', '@noble/hashes', '@scure/bip32', '@scure/bip39', 'qr', 'zod']
 const desktop = direct(read('vendor/souspli/pnpm-lock.yaml'))
 const mobile = direct(read('pnpm-lock.yaml'))
 

@@ -11,7 +11,8 @@
   "repository": "github:souspli/souspli-mobile",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "proving": "node scripts/proving-assets.mjs",
+    "build": "node scripts/proving-assets.mjs && vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:deps": "node scripts/check-shared-deps.mjs",
@@ -26,9 +27,12 @@
     "@noble/ciphers": "2.2.0",
     "@noble/curves": "2.2.0",
     "@noble/hashes": "2.2.0",
+    "@noir-lang/noir_js": "1.0.0",
     "@scure/bip32": "2.2.0",
     "@scure/bip39": "2.2.0",
     "@sqlite.org/sqlite-wasm": "3.55.0-build1",
+    "@zkpassport/utils": "0.40.0-beta.3",
+    "buffer": "6.0.3",
     "qr": "0.7.2",
     "zod": "4.6.7"
   },

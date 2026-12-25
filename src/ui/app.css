@@ -154,3 +154,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .passport .btn { display: block; width: 100%; margin: 12px 0 0; }
 .passport-status { min-height: 3em; margin: 12px 0 0; }
 .passport-status[data-tone='bad'] { color: var(--evm-danger); }
+
+/* Joining by passport proof (join-proof.ts). */
+.join-proof { max-height: 92dvh; overflow-y: auto; }
+.join-proof-status { min-height: 2.5em; }
+.join-proof-status[data-tone='bad'] { color: var(--evm-danger); }

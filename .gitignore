@@ -29,3 +29,4 @@ App.app/
 google-services.json
 keystore.properties
 test-results/
+public/proving/

@@ -1,3 +1,4 @@
+import { joinWithPassport } from './join-proof.js'
 import '@souspli/shell/chrome/evm-ui.css'
 import './app.css'
 import { createForumPage } from '@souspli/shell/chrome/forum.js'
@@ -63,7 +64,13 @@ async function main(): Promise<void> {
   const forum = createForumPage({
     shell: {
       forumState: () => core.forumState(),
-      forumJoin: (name) => core.forumJoin(name),
+      async forumJoin(name) {
+        // A forum that admits by passport proof asks for more than a name.
+        const admission = await core.forumAdmission()
+        if (!admission) return core.forumJoin(name)
+        if ('error' in admission) return { error: admission.error }
+        return joinWithPassport(core, name, admission)
+      },
       forumFront: (sort) => core.forumFront(sort),
       forumItem: (h) => core.forumItem(h),
       forumSubmit: (input) => core.forumSubmit(input),

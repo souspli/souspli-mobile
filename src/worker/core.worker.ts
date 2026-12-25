@@ -11,8 +11,9 @@ import { Library } from '@souspli/shell/library/index.js'
 import { MAX_INLINE_BUNDLE } from '@souspli/shell/nostr/event.js'
 import { NostrService, type RelayStatus } from '@souspli/shell/nostr/index.js'
 import { SUGGESTED_RELAY, welcomeForumBundle } from '@souspli/shell/welcome/community.js'
-import type { Call, CoreApi, FromWorker } from '../shared/api.js'
+import type { Call, CoreApi, ForumAdmission, FromWorker } from '../shared/api.js'
 import { Admission } from './admission.js'
+import { fromBase64 } from '@souspli/shell/credential/bytes.js'
 import { Credentials, testRoots } from './credentials.js'
 import { letterOpen, letterRow } from './letters.js'
 import { blobTable, memoryStore, sqlDb } from './sqlite.js'
@@ -83,7 +84,8 @@ async function boot(secretHex: string): Promise<{ address: string }> {
     community: {
       // Replaced in test builds only (vite.config.ts).
       relay: () => import.meta.env.VITE_TEST_RELAY || SUGGESTED_RELAY,
-      forum: () => welcomeForumBundle(),
+      // Replaced in test builds only (vite.config.ts), like the relay.
+      forum: () => (import.meta.env.VITE_TEST_FORUM ? fromBase64(import.meta.env.VITE_TEST_FORUM) : welcomeForumBundle()),
       mayPrompt: () => true
     },
     filterWords: true,
@@ -94,7 +96,8 @@ async function boot(secretHex: string): Promise<{ address: string }> {
     followable: (l) => /^(magnet:\?|https:\/\/)/i.test(l.trim()),
     owedOfferArrived: () => undefined,
     changed,
-    record: (e) => console.info('core', e.type)
+    // What happened and, for a post a relay did not take, what the relay said. Never a letter's contents.
+    record: (e) => console.info('core', e.type, ...(['relay-post-not-accepted', 'forum-post-failed'].includes(e.type) ? [String((e as { outcome?: unknown }).outcome ?? ''), String((e as { reason?: unknown }).reason ?? '')] : []))
   })
   const { onRelayThing, resumeRelays } = core
   nostr.setHandler((ev, url) => void onRelayThing(ev, url).catch((e) => console.warn('relay letter', String(e))))
@@ -138,6 +141,8 @@ const api: CoreApi = {
   },
   forumState: async () => open().forumState(),
   forumJoin: (name) => open().joinForum(name),
+  forumAdmission: async () => (await open().forumAdmission()) as ForumAdmission | { error: string } | null,
+  forumJoinWithProof: (name, pkg) => open().joinForumWithProof(name, pkg),
   forumFront: async (sort) => open().forumFront(sort),
   forumItem: async (h) => open().forumItem(h),
   forumSubmit: (input) => open().forumSubmit(input),

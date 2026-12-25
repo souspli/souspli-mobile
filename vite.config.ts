@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
@@ -13,6 +14,13 @@ if (testRelay && !/^ws:\/\/127\.0\.0\.1:\d+$/.test(testRelay)) throw new Error('
 // Test builds only: passport proofs from made-up states (src/worker/credentials.ts).
 const testRoot = process.env.VITE_TEST_PASSPORT_ROOT
 if (testRoot && !/^0x[0-9a-f]{64}(,0x[0-9a-f]{64})*$/.test(testRoot)) throw new Error('VITE_TEST_PASSPORT_ROOT is registry roots: 0x and 64 hex, comma separated')
+
+// Test builds only: a forum in place of the real one, so that one which admits
+// by passport proof can be tried. Only with a test relay: it must not be
+// possible to build an app that takes a made-up forum to the real relay.
+const testForumFile = process.env.VITE_TEST_FORUM_FILE
+if (testForumFile && !testRelay) throw new Error('VITE_TEST_FORUM_FILE needs VITE_TEST_RELAY')
+if (testForumFile) process.env.VITE_TEST_FORUM = readFileSync(testForumFile).toString('base64')
 
 export default defineConfig({
   plugins: [
