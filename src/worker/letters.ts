@@ -1,5 +1,5 @@
 import { cborToJs, toHex } from '@souspli/format/index.js'
-import type { StoredThing, ThingRow } from '@souspli/shell/library/index.js'
+import { refTarget, type StoredThing, type ThingRow } from '@souspli/shell/library/index.js'
 import type { LetterOpen, LetterRow } from '../shared/api.js'
 
 /** More than this in one letter is not opened on a phone: every byte crosses
@@ -18,8 +18,10 @@ export const letterRow = (r: ThingRow): LetterRow => ({
   read: r.read
 })
 
-/** What the container needs to show an admitted letter: never the envelope. */
-export function letterOpen(stored: StoredThing): LetterOpen | { error: string } {
+/** What the container needs to show an admitted letter: never the envelope.
+ *  `find` looks a letter up in the library, to say whether the one this
+ *  replies to is here; `replies` is how many here say they reply to this. */
+export function letterOpen(stored: StoredThing, find: (envelopeHash: string) => ThingRow | null, replies = 0): LetterOpen | { error: string } {
   const attachments: LetterOpen['attachments'] = []
   let total = stored.program.length
   for (const [name, att] of stored.manifest.att) {
@@ -29,7 +31,11 @@ export function letterOpen(stored: StoredThing): LetterOpen | { error: string } 
     if (total > MAX_OPEN_BYTES) return { error: 'This letter is too large to open on a phone yet.' }
     attachments.push({ name, mime: att.m, bytes })
   }
+  const claimed = refTarget(stored.manifest.args)
+  const parent = claimed ? find(claimed) : null
   return {
+    replyTo: claimed ? { envelopeHash: claimed, held: parent !== null, title: parent?.title ?? null, type: parent?.type ?? null } : null,
+    replies,
     header: letterRow(stored.row),
     html: stored.program,
     args: {

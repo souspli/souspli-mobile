@@ -28,6 +28,12 @@ export interface LetterOpen {
   /** What the program is given to draw from. */
   args: { type: string; args: unknown; attachments: { name: string; mime: string; size: number }[]; mode: 'view' }
   attachments: { name: string; mime: string; bytes: Uint8Array }[]
+  /** The letter this one says it replies to. Its claim: nothing checks it.
+   *  `held` is whether that letter is on this phone, and `title` is that
+   *  letter's own, when it is. */
+  replyTo: { envelopeHash: string; held: boolean; title: string | null; type: string | null } | null
+  /** How many letters on this phone say they reply to this one. */
+  replies: number
 }
 
 export interface CoreApi {
@@ -63,6 +69,9 @@ export interface CoreApi {
   /** Check a letter from a file and keep it. `envelopeHash` when it was let in. */
   letterAdd(raw: Uint8Array): Out
   letterOpen(envelopeHash: string): Promise<LetterOpen | { error: string }>
+  /** The letters on this phone that say they reply to this one, newest first.
+   *  The list does not show them: a reply is kept under what it replies to. */
+  letterReplies(envelopeHash: string): Promise<LetterRow[]>
   relays(): Promise<RelayStatus[]>
   /** Every host this app itself has reason to reach: its relays. */
   relayHosts(): Promise<string[]>

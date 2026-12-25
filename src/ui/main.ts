@@ -94,7 +94,7 @@ async function main(): Promise<void> {
     fullKey: (k) => toChecksumAddress(k)
   })
   const you = createYouPage(core, address)
-  const letters = createLettersPage(core, { open: (h) => go({ tab: 'letters', open: h }), back: () => void back() })
+  const letters = createLettersPage(core, { open: (h) => go({ tab: 'letters', open: h }), replies: (h) => go({ tab: 'letters', replies: h }), back: () => void back() })
   // Before any letter is opened, and again when a relay is added.
   let guardedFor = ''
   const guard = (): void =>
@@ -131,7 +131,7 @@ async function main(): Promise<void> {
     if (p.tab !== 'letters') letters.close()
     if (p.tab !== 'forum') forum.close()
     if (p.tab === 'you') await you.show()
-    else if (p.tab === 'letters') await (p.open ? letters.letter(p.open) : letters.list())
+    else if (p.tab === 'letters') await (p.open ? letters.letter(p.open) : p.replies ? letters.replies(p.replies) : letters.list())
     else await forum.open(p.route)
   }
   const go = (p: Place): void => {

@@ -170,9 +170,14 @@ const api: CoreApi = {
     if (row.sealed && !(await reopen(envelopeHash))) return { error: 'This letter is sealed, and this identity cannot open it.' }
     const stored = library.load(envelopeHash)
     if (!stored) return { error: 'Part of this letter is missing from this phone.' }
-    const opened = letterOpen(stored)
+    const opened = letterOpen(stored, (h) => library.get(h), library.countRefsTo(envelopeHash))
     if (!('error' in opened)) library.markRead(envelopeHash)
     return opened
+  },
+  async letterReplies(envelopeHash) {
+    open()
+    if (typeof envelopeHash !== 'string' || !HEX64.test(envelopeHash)) return []
+    return library.feed({ replyTo: envelopeHash, limit: 200 }).map(letterRow)
   },
   relays: async (): Promise<RelayStatus[]> => nostr.status(),
   async relayHosts() {
