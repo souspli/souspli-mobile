@@ -14,8 +14,8 @@ const when = (ms: number): string => new Date(ms).toLocaleDateString(undefined, 
  *  drawn here, where the letter cannot reach. */
 export function createLettersPage(
   core: CoreApi,
-  on: { open(envelopeHash: string): void; back(): void }
-): { root: HTMLElement; add(raw: Uint8Array): Promise<void>; list(): Promise<void>; letter(envelopeHash: string): Promise<void>; close(): void; refresh(): void } {
+  on: { open(envelopeHash: string): void; replies(envelopeHash: string): void; back(): void }
+): { root: HTMLElement; add(raw: Uint8Array): Promise<void>; list(): Promise<void>; replies(envelopeHash: string): Promise<void>; letter(envelopeHash: string): Promise<void>; close(): void; refresh(): void } {
   const root = el('section', 'hn-page letters')
   root.dataset.testid = 'letters-page'
   root.hidden = true
@@ -28,7 +28,7 @@ export function createLettersPage(
 
   /** Which opening is the current one: a slow one must not land on a later page. */
   let turn = 0
-  let showing: 'list' | 'letter' | null = null
+  let showing: 'list' | 'replies' | 'letter' | null = null
 
   const place = (): Place => {
     const r = stage.getBoundingClientRect()
@@ -71,14 +71,7 @@ export function createLettersPage(
     void chosen.arrayBuffer().then((b) => add(new Uint8Array(b)))
   })
 
-  async function list(): Promise<void> {
-    close()
-    showing = 'list'
-    bar.replaceChildren(el('span', 'hn-brand', 'Letters'))
-    facts.hidden = stage.hidden = true
-    body.hidden = false
-    const rows = await core.letters()
-    if (showing !== 'list') return
+  function rowList(rows: LetterRow[]): HTMLElement {
     const items = el('ul', 'hn-list')
     for (const r of rows) {
       const row = el('li', 'hn-row letter-row')
@@ -93,10 +86,42 @@ export function createLettersPage(
       row.append(open)
       items.append(row)
     }
+    return items
+  }
+
+  function backButton(label: string): HTMLElement {
+    const back = el('button', 'hn-link letter-back', label)
+    back.type = 'button'
+    back.addEventListener('click', on.back)
+    return back
+  }
+
+  /** The letters here that say they reply to one. The list leaves them out. */
+  async function replies(envelopeHash: string): Promise<void> {
+    close()
+    showing = 'replies'
+    const mine = turn
+    bar.replaceChildren(backButton('‹ Back'), el('span', 'hn-brand', 'Replies'))
+    facts.hidden = stage.hidden = true
+    body.hidden = false
+    body.replaceChildren()
+    const rows = await core.letterReplies(envelopeHash)
+    if (mine !== turn) return
+    body.replaceChildren(rows.length === 0 ? el('p', 'hn-empty', 'No replies to it are on this phone.') : rowList(rows))
+  }
+
+  async function list(): Promise<void> {
+    close()
+    showing = 'list'
+    bar.replaceChildren(el('span', 'hn-brand', 'Letters'))
+    facts.hidden = stage.hidden = true
+    body.hidden = false
+    const rows = await core.letters()
+    if (showing !== 'list') return
     body.replaceChildren(
       button('Open a letter from a file', () => file.click(), 'letters-add'),
       file,
-      rows.length === 0 ? el('p', 'hn-empty', 'No letters yet. One that someone sends you as a file can be opened here.') : items
+      rows.length === 0 ? el('p', 'hn-empty', 'No letters yet. One that someone sends you as a file can be opened here.') : rowList(rows)
     )
   }
 
@@ -110,10 +135,7 @@ export function createLettersPage(
     showing = 'letter'
     body.hidden = true
     facts.hidden = stage.hidden = false
-    const back = el('button', 'hn-link letter-back', '‹ Letters')
-    back.type = 'button'
-    back.addEventListener('click', on.back)
-    bar.replaceChildren(back)
+    bar.replaceChildren(backButton('‹ Back'))
     facts.replaceChildren()
     says('Opening…')
 
@@ -127,6 +149,31 @@ export function createLettersPage(
       el('p', 'dim', `Signed by ${h.petname ? `${h.petname}, ` : ''}${toChecksumAddress(h.authorKey)}. The signature was checked on this phone.`),
       el('p', 'dim', `It calls itself a ${h.type}.${h.sealed ? ' Sealed: only the people it was written to can read it.' : ''}`)
     )
+    const to = opened.replyTo
+    if (to) {
+      // What it replies to is the letter's word. Whether that letter is here is ours.
+      const line = el('p', 'dim letter-reply')
+      line.dataset.testid = 'letter-reply'
+      if (to.held) {
+        const open = el('button', 'hn-link', to.title ?? `a ${to.type ?? 'letter'}`)
+        open.type = 'button'
+        open.dataset.testid = 'letter-reply-open'
+        open.addEventListener('click', () => on.open(to.envelopeHash))
+        line.append('It says it replies to ', open, ', which is on this phone.')
+      } else {
+        line.append(`It says it replies to a letter that is not on this phone (${to.envelopeHash.slice(0, 8)}…${to.envelopeHash.slice(-6)}).`)
+      }
+      facts.append(line)
+    }
+    if (opened.replies > 0) {
+      const line = el('p', 'dim letter-reply')
+      const see = el('button', 'hn-link', opened.replies === 1 ? '1 letter on this phone' : `${opened.replies} letters on this phone`)
+      see.type = 'button'
+      see.dataset.testid = 'letter-replies'
+      see.addEventListener('click', () => on.replies(envelopeHash))
+      line.append(see, opened.replies === 1 ? ' says it replies to this.' : ' say they reply to this.')
+      facts.append(line)
+    }
     if (!letterView) return says('Letters cannot be opened on this device yet. On a computer, Souspli opens them.')
     const support = await letterView.support()
     if (mine !== turn) return
@@ -153,7 +200,7 @@ export function createLettersPage(
     }
   }
 
-  return { root, add, list, letter, close, refresh: () => void (showing === 'list' && list()) }
+  return { root, add, list, replies, letter, close, refresh: () => void (showing === 'list' && list()) }
 }
 
 /** Settled once the app's web views can reach its relays and nothing else. */

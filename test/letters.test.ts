@@ -69,7 +69,7 @@ describe('taking a letter apart for the container', () => {
   }
 
   it('gives the program, the args and each file by name', () => {
-    const out = letterOpen(stored({ 'a.png': new Uint8Array([1, 2, 3]) }))
+    const out = letterOpen(stored({ 'a.png': new Uint8Array([1, 2, 3]) }), () => null)
     if ('error' in out) throw new Error(out.error)
     expect(new TextDecoder().decode(out.html)).toBe('<p>hi</p>')
     expect(out.args).toEqual({ type: 'memo', args: { title: 'Hello' }, attachments: [{ name: 'a.png', mime: 'image/png', size: 3 }], mode: 'view' })
@@ -77,13 +77,49 @@ describe('taking a letter apart for the container', () => {
     expect(out.header).toMatchObject({ title: 'Hello', sealed: false, authorKey: 'a'.repeat(40) })
   })
 
+  it('says what the letter claims to reply to, and whether that letter is here', () => {
+    const reply = (): StoredThing => {
+      const s = stored({})
+      s.manifest = { ...s.manifest, args: jsToCbor({ body: 'Agreed', replyTo: 'b'.repeat(64) }) }
+      return s
+    }
+    const plain = letterOpen(stored({}), () => null)
+    const away = letterOpen(reply(), () => null)
+    const here = letterOpen(reply(), (h) => (h === 'b'.repeat(64) ? { ...stored({}).row, envelopeHash: h, title: 'The first one', type: 'post' } : null))
+    if ('error' in plain || 'error' in away || 'error' in here) throw new Error('not opened')
+    expect(plain.replyTo).toBeNull()
+    expect(away.replyTo).toEqual({ envelopeHash: 'b'.repeat(64), held: false, title: null, type: null })
+    expect(here.replyTo).toEqual({ envelopeHash: 'b'.repeat(64), held: true, title: 'The first one', type: 'post' })
+  })
+
+  it('does not take just any words for a letter', () => {
+    const s = stored({})
+    s.manifest = { ...s.manifest, args: jsToCbor({ replyTo: 'the one about cats' }) }
+    const out = letterOpen(s, () => {
+      throw new Error('looked up something that is not a hash')
+    })
+    expect('error' in out ? null : out.replyTo).toBeNull()
+  })
+
   it('refuses when a file is not here, and when it is all too much', () => {
-    expect(letterOpen(stored({ 'gone.png': null }))).toEqual({ error: expect.stringContaining('gone.png') })
-    expect(letterOpen(stored({ 'big.bin': new Uint8Array(MAX_OPEN_BYTES) }))).toEqual({ error: expect.stringContaining('too large') })
+    expect(letterOpen(stored({ 'gone.png': null }), () => null)).toEqual({ error: expect.stringContaining('gone.png') })
+    expect(letterOpen(stored({ 'big.bin': new Uint8Array(MAX_OPEN_BYTES) }), () => null)).toEqual({ error: expect.stringContaining('too large') })
   })
 })
 
 describe('Back from a letter', () => {
+  it('retraces a letter, its replies and one of them', () => {
+    const t = new Trail()
+    const [a, b] = ['a'.repeat(64), 'b'.repeat(64)]
+    t.go({ tab: 'letters' })
+    t.go({ tab: 'letters', open: a })
+    t.go({ tab: 'letters', replies: a })
+    t.go({ tab: 'letters', open: b })
+    expect(t.back()).toEqual({ tab: 'letters', replies: a })
+    expect(t.back()).toEqual({ tab: 'letters', open: a })
+    expect(t.back()).toEqual({ tab: 'letters' })
+  })
+
   it('goes to the list, then the front page, then out', () => {
     const t = new Trail()
     t.go({ tab: 'letters' })

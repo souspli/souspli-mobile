@@ -142,6 +142,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .letter-facts { padding: 8px 16px; background: var(--evm-surface-1); border-bottom: 1px solid var(--evm-border); }
 .letter-facts p { margin: 0; overflow-wrap: anywhere; }
 .letter-facts .dim { font-size: 13px; }
+.letter-reply .hn-link { font: inherit; color: var(--evm-text-1); background: none; border: 0; padding: 0; text-align: left; text-decoration: underline; }
 .letter-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .letter-stage { flex: 1; min-height: 0; overflow: auto; }
 .letter-says { padding: 16px; }
