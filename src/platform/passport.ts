@@ -51,8 +51,12 @@ export const passport = {
   }
 }
 
-/** A date as a passport's chip wants it, from one typed as YYYY-MM-DD (a date field's value). */
-export function yymmdd(isoDate: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
-  return m ? `${m[1]!.slice(2)}${m[2]}${m[3]}` : null
+/** A date as a passport's chip wants it (YYMMDD), from a day, a month and a
+ *  four-digit year as typed. Null when they are not a date that exists. */
+export function yymmdd(day: string, month: string, year: string): string | null {
+  if (!/^\d{1,2}$/.test(day) || !/^\d{1,2}$/.test(month) || !/^\d{4}$/.test(year)) return null
+  const [d, m, y] = [Number(day), Number(month), Number(year)]
+  const made = new Date(Date.UTC(y, m - 1, d))
+  if (made.getUTCFullYear() !== y || made.getUTCMonth() !== m - 1 || made.getUTCDate() !== d) return null
+  return `${year.slice(2)}${String(m).padStart(2, '0')}${String(d).padStart(2, '0')}`
 }
