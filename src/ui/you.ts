@@ -5,6 +5,7 @@ import { device } from '../platform/device.js'
 import { identityStore } from '../platform/identity.js'
 import type { CoreApi } from '../shared/api.js'
 import { button, el, notify } from './dom.js'
+import { forumsSection } from './forums.js'
 import { passportForm } from './passport.js'
 import { scanIdentity } from './scan.js'
 
@@ -12,7 +13,7 @@ import { scanIdentity } from './scan.js'
 const addressLine = (address: string): HTMLElement => el('p', 'mono address', toChecksumAddress(address))
 
 /** Your name, your identity, and how the relays are doing. */
-export function createYouPage(core: CoreApi, address: string): { root: HTMLElement; show(): Promise<void>; conceal(): void; relays(r: RelayStatus[]): void } {
+export function createYouPage(core: CoreApi, address: string, forumShown: () => void): { root: HTMLElement; show(): Promise<void>; conceal(): void; relays(r: RelayStatus[]): void } {
   const root = el('section', 'you')
   root.dataset.testid = 'you-page'
   root.hidden = true
@@ -206,6 +207,9 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
     return box
   }
 
+  const forums = forumsSection(core, forumShown)
+  concealers.push(forums.stop)
+
   function tryReader(): HTMLElement {
     const box = el('div')
     const result = el('p', 'dim')
@@ -220,6 +224,7 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
 
   root.append(
     section('Your name', name),
+    section('Forums', forums.root),
     section('Your identity', addressLine(address), copyButton('Copy address', toChecksumAddress(address), false), backup()),
     section('From another device', replace()),
     section(
@@ -237,6 +242,7 @@ export function createYouPage(core: CoreApi, address: string): { root: HTMLEleme
     root,
     async show() {
       await drawName()
+      await forums.draw()
       await drawBlocked()
       filter.checked = await core.wordFilter()
       drawRelays(await core.relays())

@@ -8,12 +8,23 @@ const SIDE = 640
 /** A camera looking for an identity. Nothing it sees is kept or sent: each
  *  picture is read here and overwritten by the next. */
 export function scanIdentity(found: (secretHex: string) => void): { root: HTMLElement; stop(): void } {
+  return scanFor(readIdentityCode, found, {
+    hint: 'On your computer, open Souspli, then Account & Keys → Reveal private key. Point the phone at the code.',
+    wrong: 'That code is not a Souspli identity.',
+    instead: 'paste the key instead'
+  })
+}
+
+/** A camera looking for a code that `read` makes sense of. `words` are what it
+ *  says: before a code, on a code that is something else, and what to do
+ *  without a camera. */
+export function scanFor<T>(read: (text: string) => T | null, found: (value: T) => void, words: { hint: string; wrong: string; instead: string }): { root: HTMLElement; stop(): void } {
   const root = el('div', 'scan')
   const video = el('video')
   video.muted = true
   video.playsInline = true
   video.dataset.testid = 'scan-video'
-  const said = el('p', 'dim', 'On your computer, open Souspli, then Account & Keys → Reveal private key. Point the phone at the code.')
+  const said = el('p', 'dim', words.hint)
   root.append(video, said)
 
   let stream: MediaStream | null = null
@@ -41,12 +52,12 @@ export function scanIdentity(found: (secretHex: string) => void): { root: HTMLEl
       } catch {
         // No code in this picture.
       }
-      const secretHex = text === null ? null : readIdentityCode(text)
-      if (secretHex) {
+      const value = text === null ? null : read(text)
+      if (value !== null) {
         stop()
-        return found(secretHex)
+        return found(value)
       }
-      if (text !== null) said.textContent = 'That code is not a Souspli identity.'
+      if (text !== null) said.textContent = words.wrong
     }
     timer = setTimeout(look, EVERY_MS)
   }
@@ -64,8 +75,8 @@ export function scanIdentity(found: (secretHex: string) => void): { root: HTMLEl
       video.remove()
       said.textContent =
         (e as Error).name === 'NotAllowedError'
-          ? 'Souspli may not use the camera. Allow it in the phone’s settings, or paste the key instead.'
-          : `The camera would not start (${(e as Error).name}). Paste the key instead.`
+          ? `Souspli may not use the camera. Allow it in the phone’s settings, or ${words.instead}.`
+          : `The camera would not start (${(e as Error).name}). You can ${words.instead}.`
     }
   })()
   return { root, stop }
