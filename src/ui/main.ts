@@ -100,7 +100,7 @@ async function main(): Promise<void> {
     shortKey: (k) => shortAddress(k),
     fullKey: (k) => toChecksumAddress(k)
   })
-  const you = createYouPage(core, address)
+  const you = createYouPage(core, address, () => go(HOME))
   const letters = createLettersPage(core, { open: (h) => go({ tab: 'letters', open: h }), replies: (h) => go({ tab: 'letters', replies: h }), back: () => void back() })
   // Before any letter is opened, and again when a relay is added.
   let guardedFor = ''
