@@ -11,7 +11,7 @@ import { Library } from '@souspli/shell/library/index.js'
 import { MAX_INLINE_BUNDLE } from '@souspli/shell/nostr/event.js'
 import { NostrService, type RelayStatus } from '@souspli/shell/nostr/index.js'
 import { SUGGESTED_RELAY, welcomeForumBundle } from '@souspli/shell/welcome/community.js'
-import type { Call, CoreApi, ForumAdmission, FromWorker } from '../shared/api.js'
+import type { Call, CoreApi, ForumAdmission, ForumInvited, FromWorker } from '../shared/api.js'
 import { Admission } from './admission.js'
 import { fromBase64 } from '@souspli/shell/credential/bytes.js'
 import { Credentials, testRoots } from './credentials.js'
@@ -140,9 +140,12 @@ const api: CoreApi = {
     }
   },
   forumState: async () => open().forumState(),
-  forumJoin: (name) => open().joinForum(name),
-  forumAdmission: async () => (await open().forumAdmission()) as ForumAdmission | { error: string } | null,
-  forumJoinWithProof: (name, pkg) => open().joinForumWithProof(name, pkg),
+  forumJoin: (name, invited) => open().joinForum(name, invited),
+  forumInvited: async (invitation) => (await open().forumInvited(invitation)) as ForumInvited | { error: string },
+  forumSwitch: async (root) => open().forumSwitch(root),
+  forumLeave: async (root) => open().forumLeave(root),
+  forumAdmission: async (invited) => (await open().forumAdmission(invited)) as ForumAdmission | { error: string } | null,
+  forumJoinWithProof: (name, pkg, invited) => open().joinForumWithProof(name, pkg, invited),
   forumFront: async (sort) => open().forumFront(sort),
   forumItem: async (h) => open().forumItem(h),
   forumSubmit: (input) => open().forumSubmit(input),

@@ -80,6 +80,10 @@ VITE_TEST_PASSPORT_ROOT=0x2f401ce84ccc4baaac6e2ec29585e31c95867e7da21ce6bbb33361
 
 `pnpm release:android` refuses to run with this set.
 
+## Other forums
+
+The app starts in the forum built into it and reaches any other by invitation: `https://souspli.org/f#<the forum's hash>`, pasted or scanned under **You → Forums → Open an invitation**. There is no list of forums to browse. The phone fetches the forum's own letter from the project's relay (the only relay it uses), shows its name and what it asks, and joins on a yes: by name, or by passport proof where the forum has a rule. Several forums can be joined at once, each under its own name; the Forum tab shows one, and Forums switches between them, shows an invitation as a link and a QR code, and leaves one. The logic is the shared core's (`vendor/souspli/src/core/joined.ts`); `src/ui/forums.ts` is the screen.
+
 ### Joining a forum that admits by proof
 
 When the app's forum has a passport rule, pressing Join opens a sheet that reads the passport, makes the proof on the phone and publishes it with the name (`src/ui/join-proof.ts`). The proof is made by the desktop app's prover (`vendor/souspli/src/shell/credential/prove.ts`) in a worker that the page ends as soon as it answers (`src/worker/prove.worker.ts`); on a Pixel 10 Pro that takes about 40 seconds. The core checks the proof before anything is published, and if the relay does not take it the forum stays unjoined and the same proof can be offered again without making it twice.

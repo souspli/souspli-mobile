@@ -161,3 +161,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--evm-accent); ou
 .join-proof { max-height: 92dvh; overflow-y: auto; }
 .join-proof-status { min-height: 2.5em; }
 .join-proof-status[data-tone='bad'] { color: var(--evm-danger); }
+
+/* The forums this phone is in (forums.ts). */
+.forum-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--evm-border, #333); }
+.forum-row p { margin: 2px 0 0; }
+.forum-acts { display: flex; gap: 6px; flex-shrink: 0; }
+.forums > .btn { margin-top: 12px; }
+.invitation { overflow-wrap: anywhere; font-size: 0.85em; }
+.sheet canvas { display: block; margin: 12px auto; max-width: 100%; height: auto; }

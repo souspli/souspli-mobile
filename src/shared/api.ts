@@ -40,6 +40,21 @@ export interface LetterOpen {
   credential: 'checkable' | 'not-here' | null
 }
 
+/** One of the forums joined on this phone. */
+export interface ForumListed {
+  root: string
+  name: string | null
+  /** The passport rule in words, or null. */
+  requires: string | null
+}
+
+/** A forum an invitation leads to. */
+export interface ForumInvited extends ForumListed {
+  purpose: string | null
+  members: number | null
+  joined: boolean
+}
+
 /** What a proof must show to join the forum, and what it must be made for. */
 export interface ForumAdmission {
   root: string
@@ -64,11 +79,17 @@ export interface CoreApi {
   /** A private key from what someone typed: the key itself, or a phrase. */
   readSecret(typed: string, account: number): Promise<{ secretHex: string; address: string } | { error: string }>
   forumState(): Out
-  forumJoin(name: string): Out
+  /** `invited`: a forum reached by invitation, in place of the one built in. */
+  forumJoin(name: string, invited?: string): Out
+  /** What an invitation leads to, before joining. Connects to the relay if the forum's letter is not here. */
+  forumInvited(invitation: string): Promise<ForumInvited | { error: string }>
+  /** Show another of the joined forums. */
+  forumSwitch(root: string): Out
+  forumLeave(root: string): Out
   /** What the forum asks of someone joining when it admits by passport proof; null when a name is enough. */
-  forumAdmission(): Promise<ForumAdmission | { error: string } | null>
+  forumAdmission(invited?: string): Promise<ForumAdmission | { error: string } | null>
   /** Joins with a proof made on this phone (ui/prove.ts). Nothing is published unless this phone would itself accept the proof. */
-  forumJoinWithProof(name: string, proofPackage: unknown): Out
+  forumJoinWithProof(name: string, proofPackage: unknown, invited?: string): Out
   forumFront(sort: 'top' | 'new'): Out
   forumItem(envelopeHash: string): Out
   forumSubmit(input: Record<string, unknown>): Out

@@ -12,7 +12,7 @@ import { prove } from './prove.js'
  * The reading exists from the chip's answer until the proof is made, in this
  * page and in the worker that proves, and is stored nowhere.
  */
-export function joinWithPassport(core: CoreApi, name: string, admission: ForumAdmission): Promise<Record<string, unknown>> {
+export function joinWithPassport(core: CoreApi, name: string, admission: ForumAdmission, invited?: string): Promise<Record<string, unknown>> {
   return new Promise((resolve) => {
     const d = el('dialog', 'sheet join-proof')
     d.dataset.testid = 'join-proof'
@@ -41,7 +41,7 @@ export function joinWithPassport(core: CoreApi, name: string, admission: ForumAd
       retry.hidden = true
       status.dataset.tone = 'plain'
       status.textContent = 'Checking the proof and joining…'
-      const r = await core.forumJoinWithProof(name, pkg).catch((e: Error) => ({ error: e.message }) as Record<string, unknown>)
+      const r = await core.forumJoinWithProof(name, pkg, invited).catch((e: Error) => ({ error: e.message }) as Record<string, unknown>)
       if (typeof r.error !== 'string') return finish(r)
       if (settled) return
       cancel.hidden = false
