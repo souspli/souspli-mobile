@@ -180,7 +180,14 @@ async function main(): Promise<void> {
       closeSheet()
       void letters.add(raw)
     },
-    (why) => notify(`Not opened: ${why}`, 'danger')
+    (why) => notify(`Not opened: ${why}`, 'danger'),
+    // An invitation to a forum, tapped in another app (the only link the app
+    // answers to).
+    (url) => {
+      closeSheet()
+      go({ tab: 'you' })
+      you.invited(url)
+    }
   )
 }
 

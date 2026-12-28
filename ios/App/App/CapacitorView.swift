@@ -1,11 +1,12 @@
 import SwiftUI
 import Capacitor
 
-/// The page, with the two plugins that live in this app and not in a package.
+/// The page, with the plugins that live in this app and not in a package.
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(IdentityStorePlugin())
         bridge?.registerPluginInstance(DevicePlugin())
+        bridge?.registerPluginInstance(IncomingPlugin())
     }
 }
 

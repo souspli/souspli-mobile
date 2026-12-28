@@ -68,7 +68,18 @@ object Incoming {
     class File(val bytes: ByteArray?, val error: String?)
 
     private var waiting: File? = null
+    private var link: String? = null
     private var tell: (() -> Unit)? = null
+
+    /** A link the app was opened with (MainActivity): an invitation to a forum. */
+    @Synchronized
+    fun offerLink(url: String) {
+        link = url
+        tell?.invoke()
+    }
+
+    @Synchronized
+    fun takeLink(): String? = link.also { link = null }
 
     @Synchronized
     fun offer(file: File) {
