@@ -13,7 +13,7 @@ import { scanIdentity } from './scan.js'
 const addressLine = (address: string): HTMLElement => el('p', 'mono address', toChecksumAddress(address))
 
 /** Your name, your identity, and how the relays are doing. */
-export function createYouPage(core: CoreApi, address: string, forumShown: () => void): { root: HTMLElement; show(): Promise<void>; conceal(): void; relays(r: RelayStatus[]): void } {
+export function createYouPage(core: CoreApi, address: string, forumShown: () => void): { root: HTMLElement; show(): Promise<void>; conceal(): void; relays(r: RelayStatus[]): void; invited(invitation: string): void } {
   const root = el('section', 'you')
   root.dataset.testid = 'you-page'
   root.hidden = true
@@ -248,6 +248,7 @@ export function createYouPage(core: CoreApi, address: string, forumShown: () => 
       drawRelays(await core.relays())
     },
     conceal: () => concealers.forEach((f) => f()),
-    relays: drawRelays
+    relays: drawRelays,
+    invited: (invitation) => forums.follow(invitation)
   }
 }

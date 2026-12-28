@@ -13,6 +13,8 @@ struct CapacitorApp: App {
                     SceneDelegateProxy.shared.handle(openURL: url)
                 }
                 .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                    // A link the site vouches for (associated domains): an invitation.
+                    IncomingLink.offer(activity.webpageURL)
                     SceneDelegateProxy.shared.handle(userActivity: activity)
                 }
         }

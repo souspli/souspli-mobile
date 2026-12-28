@@ -14,7 +14,7 @@ const sentence = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1) +
  * or scanned. There is no list of forums to browse; a forum is reached by
  * being told its address. `shown` is called when the forum on screen changed.
  */
-export function forumsSection(core: CoreApi, shown: () => void): { root: HTMLElement; draw(): Promise<void>; stop(): void } {
+export function forumsSection(core: CoreApi, shown: () => void): { root: HTMLElement; draw(): Promise<void>; stop(): void; follow(invitation: string): void } {
   const root = el('div', 'forums')
   root.dataset.testid = 'forums'
   const list = el('div')
@@ -182,5 +182,15 @@ export function forumsSection(core: CoreApi, shown: () => void): { root: HTMLEle
   const add = button('Open an invitation', open)
   add.dataset.testid = 'forums-open'
   root.append(list, add)
-  return { root, draw, stop }
+  /** An invitation that came from outside the app, as a tapped link. Tapping
+   *  it was the asking; the sheet still says what looking costs before it looks. */
+  function follow(invitation: string): void {
+    stop()
+    if (!invitedForum(invitation)) return notify('That link is not an invitation to a forum.', 'danger')
+    const go = button('Look at the forum', () => void look(invitation))
+    go.dataset.testid = 'invitation-look'
+    showSheet('An invitation to a forum', el('p', 'dim', 'Looking at the forum connects to the project’s relay, which learns your IP address. Nothing is joined yet.'), go)
+  }
+
+  return { root, draw, stop, follow }
 }

@@ -1,5 +1,6 @@
 package org.souspli.app;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
@@ -16,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(IncomingPlugin.class);
         registerPlugin(PassportPlugin.class);
         super.onCreate(savedInstanceState);
+        link(getIntent());
         EdgeToEdge.enable(this);
         // The page knows where Back goes (src/ui/trail.ts). When it has nowhere,
         // or is not there to answer, Back leaves the app without closing it.
@@ -28,5 +30,19 @@ public class MainActivity extends BridgeActivity {
                 });
             }
         });
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        link(intent);
+    }
+
+    /** A link this app was opened with: kept for the page (IncomingPlugin). */
+    private void link(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+        Incoming.INSTANCE.offerLink(intent.getData().toString());
+        // Not again when the activity is made anew, as on a rotation.
+        intent.setData(null);
     }
 }

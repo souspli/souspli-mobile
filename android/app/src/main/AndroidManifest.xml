@@ -24,6 +24,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- An invitation to a forum, https://souspli.org/f#<hash>, tapped
+                 in another app. The site vouches for this app's signing key
+                 (/.well-known/assetlinks.json), so the link opens here without
+                 asking. The page reads it through IncomingPlugin. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="souspli.org" />
+                <data android:path="/f" />
+                <data android:path="/f/" />
+            </intent-filter>
+
         </activity>
 
         <!-- "Open with" and "Share" for a letter saved as a file. It shows
